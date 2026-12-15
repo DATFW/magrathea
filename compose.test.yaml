@@ -1,0 +1,25 @@
+# PostgreSQL descartável para o gate de integração.
+#
+# Sobe sempre com `-p` (projeto único por corrida) para que o volume e a rede
+# sejam exclusivos dessa corrida e o `down --volumes` não toque em mais nada.
+# A porta 55432 não é a 5432 de propósito: um Postgres do anfitrião não pode
+# atender por acidente os testes.
+services:
+  postgres-test:
+    # pgvector é uma extensão, e a imagem oficial do Postgres não a traz. A
+    # memória vetorial precisa dela, por isso o gate corre na imagem que a tem
+    # — a alternativa seria compilar a extensão no arranque de cada corrida.
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: plano_test
+      POSTGRES_PASSWORD: plano_test
+      POSTGRES_DB: plano_financeiro_test
+    ports:
+      - "55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plano_test -d plano_financeiro_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

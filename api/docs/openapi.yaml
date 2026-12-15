@@ -1,0 +1,1839 @@
+openapi: 3.1.0
+info:
+  title: ATLAS API
+  version: 0.8.0
+  description: >-
+    Núcleo do ATLAS: contas, entidades, relações entre domínios, e o registo
+    de factos do plano financeiro.
+    Esta versão expõe a sonda de vida, a autenticação, o registo de eventos e
+    o grafo de entidades e relações, o estado do plano dobrado a partir do
+    registo, e a memória: documentos ingeridos, divididos, indexados por
+    similaridade, e ligados ao grafo na recuperação hibrida.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /api/v1
+# As operacoes sao protegidas por omissao; as publicas declaram `security: []`.
+# Toda a operacao protegida exige uma sessao opaca valida e opera apenas sobre
+# as linhas do seu dono. Um recurso de outro dono responde 404, nunca 403.
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Estado do serviço
+      security: []
+      responses:
+        "200":
+          description: O serviço está a responder.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              examples:
+                ok:
+                  value:
+                    status: ok
+                    uptimeSeconds: 1337
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /auth/register:
+    post:
+      operationId: register
+      summary: Cria uma conta e emite uma sessao
+      description: >-
+        Registar tambem autentica: uma segunda ida ao login logo a seguir nao
+        serve ninguem. A palavra-passe tem entre 8 e 72 **bytes**; acima disso e
+        recusada, nunca truncada.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: A conta foi criada e a sessao emitida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "409":
+          description: Ja existe uma conta com este email.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                duplicate:
+                  value:
+                    error:
+                      code: CONFLICT
+                      message: Email already registered
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /auth/login:
+    post:
+      operationId: login
+      summary: Emite uma sessao nova
+      description: >-
+        Um login bem sucedido emite uma sessao nova; as existentes continuam
+        validas, porque a mesma pessoa usa mais do que um aparelho. Email
+        desconhecido e palavra-passe errada dao exactamente a mesma resposta.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Sessao emitida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      summary: A conta da sessao actual
+      responses:
+        "200":
+          description: A conta autenticada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                additionalProperties: false
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /auth/session:
+    delete:
+      operationId: revokeSession
+      summary: Revoga a sessao actual
+      description: >-
+        Apaga apenas a sessao do token usado. As outras sessoes da mesma conta
+        continuam validas.
+      responses:
+        "204":
+          description: A sessao foi revogada.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /events:
+    post:
+      operationId: createEvent
+      summary: Acrescenta um facto ao registo do plano
+      description: >-
+        Os eventos sao imutaveis: uma correcao e um evento novo, nunca uma
+        alteracao do anterior.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEvent"
+            examples:
+              balanceObserved:
+                summary: Saldo real do extrato
+                value:
+                  type: balance.observed
+                  occurredAt: "2026-11-30T10:00:00.000Z"
+                  payload:
+                    month: 5
+                    balance: 4300
+              expenseRecorded:
+                summary: Gasto fora da projecao
+                value:
+                  type: expense.recorded
+                  occurredAt: "2027-01-04T09:00:00.000Z"
+                  payload:
+                    month: 7
+                    label: cama e armario
+                    amount: 600
+      responses:
+        "201":
+          description: O evento foi gravado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      operationId: listEvents
+      summary: Lista os eventos do dono, por ordem de gravacao
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: after
+          in: query
+          required: false
+          description: Devolve os eventos com seq acima deste valor.
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: Uma pagina do registo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /documents:
+    post:
+      operationId: ingestDocument
+      summary: "Ingere um documento: divide, gera os vetores, grava"
+      description: >-
+        A ordem e `dividir -> gerar vetores -> transacao`. A chamada ao modelo
+        fica fora da transacao, e nao por eficiencia: uma transacao nao pode ter
+        um pedido HTTP la dentro. A consequencia visivel e que um modelo que
+        falha deixa a base exactamente como estava.
+
+
+        Ingerir o mesmo texto duas vezes e 409 e nao um segundo conjunto de
+        vetores: gerar embeddings e a operacao cara do sistema. O hash e sobre o
+        conteudo normalizado, por isso um texto que difere so nos fins de linha
+        e o mesmo documento.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDocumentRequest"
+      responses:
+        "201":
+          description: O documento e os seus pedacos foram gravados.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestResult"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Este conteudo ja foi ingerido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                duplicate:
+                  value:
+                    error:
+                      code: CONFLICT
+                      message: Document already ingested
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      operationId: listDocuments
+      summary: Lista os documentos do dono, do mais recente para o mais antigo
+      description: >-
+        Sem o `content`: vinte documentos de duzentos mil caracteres nao sao uma
+        pagina, sao um descarregamento. O comprimento entra, porque e o que o
+        leitor quer saber sobre o que nao esta a ver.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: Uma pagina de documentos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentList"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /documents/{documentId}:
+    get:
+      operationId: getDocument
+      summary: Le um documento, com o conteudo
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "200":
+          description: O documento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [document]
+                additionalProperties: false
+                properties:
+                  document:
+                    $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      operationId: deleteDocument
+      summary: Apaga um documento e os seus pedacos
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "204":
+          description: O documento e os seus pedacos foram apagados.
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /memory/recall:
+    get:
+      operationId: recallMemory
+      summary: A pergunta encontra a porta, o grafo diz para onde foi
+      description: >-
+        A recuperacao hibrida. Nenhuma das metades responde sozinha: a busca
+        vetorial encontra a nota sobre o livro e nao sabe nada do projeto que ele
+        financiou; o grafo tem a cadeia mas precisa que alguem nomeie o livro
+        primeiro, pelo id.
+
+
+        A ordenacao e `similaridade x forca x 0,7^saltos`. O decaimento existe
+        porque a forca nao cai com a distancia -- uma cadeia de cinco arestas de
+        peso 1 tem forca 1, igual a uma de uma aresta. Peso e confianca numa
+        ligacao; decaimento e a distancia custar alguma coisa.
+
+
+        0,7 e uma calibracao: um salto custa mais ou menos a diferenca entre um
+        match forte e um mediocre. Um match perfeito a dois saltos vale 0,49,
+        logo abaixo de um match directo de 0,5.
+
+
+        Uma entidade alcancada por varios caminhos fica com o melhor e nunca com
+        a soma: somar premiaria o que esta densamente ligado independentemente da
+        relevancia, que e como um no central acaba no topo de todos os
+        resultados.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 1000
+        - name: depth
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+            default: 3
+        - name: seeds
+          in: query
+          required: false
+          description: >-
+            Quantos pedacos servem de ponto de partida. Tecto baixo porque cada
+            semente e uma raiz de travessia.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: >-
+            O que a pergunta encontrou e o que o grafo acrescentou. Nao encontrar
+            nada e 200 com duas listas vazias: e uma resposta a pergunta, nao uma
+            falha do pedido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecallResult"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /memory/search:
+    get:
+      operationId: searchMemory
+      summary: Os pedacos mais proximos de uma pergunta
+      description: >-
+        A pergunta e transformada em vetor pelo mesmo modelo que filtra os
+        pedacos. `model` sai na resposta porque um conjunto de resultados so quer
+        dizer algo relativamente ao espaco em que foi ordenado: pedacos gerados
+        por outro modelo nao sao devolvidos, e isso e visivel na contagem em vez
+        de corromper a ordem em silencio.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 1000
+        - name: limit
+          in: query
+          required: false
+          description: >-
+            Tecto baixo de proposito: cada resultado e um pedaco de 1200
+            caracteres, e cinquenta deles sao sessenta mil numa resposta que
+            alguem tem de ler, ou dar a um modelo com janela finita.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Os pedacos mais proximos, do mais proximo para o mais distante.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResult"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /entities:
+    post:
+      operationId: createEntity
+      summary: Cria uma entidade
+      description: >-
+        O nucleo comum: identidade, dono, tipo e titulo. As colunas proprias de
+        cada dominio vivem numa tabela a parte e chegam com o dominio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEntityRequest"
+      responses:
+        "201":
+          description: A entidade foi criada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      operationId: listEntities
+      summary: Lista as entidades do dono, da mais recente para a mais antiga
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          description: Filtra por tipo. Slug exacto, sem correspondencia parcial.
+          schema:
+            $ref: "#/components/schemas/EntityKind"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          description: >-
+            Cursor opaco devolvido em nextCursor. Um cursor malformado e 400:
+            trata-lo como o inicio serviria em silencio a pagina errada.
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: Uma pagina de entidades.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityList"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /entities/{entityId}:
+    get:
+      operationId: getEntity
+      summary: Le uma entidade do dono
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "200":
+          description: A entidade.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      operationId: renameEntity
+      summary: Muda o titulo de uma entidade
+      description: >-
+        So o titulo. Mudar o `kind` reclassificaria uma linha para a qual outros
+        dominios ja podem apontar, e isso e uma entidade nova, nao uma edicao.
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameEntityRequest"
+      responses:
+        "200":
+          description: A entidade actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      operationId: deleteEntity
+      summary: Apaga uma entidade e as relacoes que a tocam
+      description: >-
+        O apagar cascateia para as relacoes nos dois sentidos. Uma aresta orfa
+        faria qualquer travessia que passasse por ela falhar numa linha ausente.
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "204":
+          description: A entidade e as suas arestas foram apagadas.
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /entities/{entityId}/relations:
+    get:
+      operationId: listEntityRelations
+      summary: As arestas que tocam uma entidade
+      description: >-
+        A entidade do outro lado de cada aresta vem resolvida: quem pede as
+        arestas precisa sempre de saber o que esta na outra ponta, e obrigar a
+        um pedido por aresta seria um N+1 inscrito no contrato.
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+        - name: direction
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [out, in, both]
+            default: out
+      responses:
+        "200":
+          description: As arestas pedidas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelationEdgeList"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /entities/{entityId}/chains:
+    get:
+      operationId: listEntityChains
+      summary: Caminhos para fora da entidade, com forca e limite de profundidade
+      description: >-
+        A travessia recursiva com limite. O limite nao e opcional: sem ele um
+        ciclo corre para sempre. Cada cadeia e um caminho maximo, com a forca
+        igual ao produto dos pesos das suas arestas.
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+        - name: depth
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+            default: 3
+      responses:
+        "200":
+          description: As cadeias a partir da raiz.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChainList"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /intelligence/explain:
+    post:
+      operationId: explain
+      summary: Explica os numeros do plano, sem produzir numeros novos
+      description: >-
+        O primeiro chamador do `complete`. Recebe um conjunto fechado de factos
+        ja calculados pelo motor deterministico e devolve a explicacao em
+        linguagem natural.
+
+
+        A regra do ADR-006 -- o LLM nunca calcula -- nao vive so no prompt:
+        **todo o numero da resposta e verificado contra os numeros dados**, e
+        uma resposta que inventou um numero devolve 502 com a lista, em vez de
+        ser entregue. Arredondar conta como inventar: «cerca de 1.800» sobre um
+        facto de 1.843 e um numero que nao existe no plano.
+
+
+        Os factos vao no corpo porque o plano ainda vive no `localStorage` do
+        cliente. Quando estiver na API o servidor calcula-os e esta entrada
+        encolhe para a pergunta; a invariante nao muda com isso, porque e sobre
+        a resposta e nao sobre quem forneceu os numeros.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExplainRequest"
+      responses:
+        "200":
+          description: A explicacao, ja verificada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExplainResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "502":
+          description: >-
+            O modelo nao respondeu, ou respondeu com numeros que nao lhe foram
+            dados. No segundo caso, `error.details` lista-os.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /plan/state:
+    get:
+      operationId: getPlanState
+      summary: O estado do plano, dobrado a partir do registo
+      description: >-
+        O fold do registo de eventos: asserces, ajustes mes a mes e estrategias
+        activas. A ordem e a de `seq` e nao a de `occurredAt` -- os factos chegam
+        atrasados, e uma correcao lancada hoje sobre agosto tem de ganhar ao
+        valor lancado em agosto.
+
+
+        Nao ha escrita neste caminho. O cliente acrescenta factos em
+        POST /events e le o estado de volta: um escritor, um leitor, e nenhum
+        caminho que mude o estado sem deixar um facto atras.
+      responses:
+        "200":
+          description: O estado dobrado, com a contagem do registo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanState"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /relations:
+    post:
+      operationId: createRelation
+      summary: Liga duas entidades do mesmo dono
+      description: >-
+        A identidade de uma aresta e o triplo (origem, destino, tipo). O mesmo
+        triplo duas vezes e 409; o mesmo par com outro tipo e uma aresta nova.
+        Uma ponta que pertenca a outro dono responde 404, nunca 403.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRelationRequest"
+      responses:
+        "201":
+          description: A relacao foi criada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelationEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Esta aresta ja existe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                duplicate:
+                  value:
+                    error:
+                      code: CONFLICT
+                      message: Relation already exists
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /relations/{relationId}:
+    delete:
+      operationId: deleteRelation
+      summary: Apaga uma relacao
+      description: >-
+        Nao ha PATCH de relacao: uma aresta errada apaga-se e cria-se outra,
+        porque a sua identidade e o proprio triplo.
+      parameters:
+        - name: relationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: A relacao foi apagada.
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >-
+        Sessao opaca emitida no registo ou no login. Nao e um JWT: e um valor
+        aleatorio de 32 bytes, validado na base de dados a cada pedido, de que o
+        servidor guarda apenas o resumo SHA-256. Expira 30 dias apos a emissao e
+        pode ser revogado em DELETE /auth/session.
+  schemas:
+    Health:
+      type: object
+      required: [status, uptimeSeconds]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          const: ok
+        uptimeSeconds:
+          type: integer
+          minimum: 0
+          description: Segundos desde o arranque do processo.
+    Password:
+      type: string
+      description: >-
+        Entre 8 e 72 **bytes** em UTF-8, nao caracteres. O bcrypt trunca aos 72
+        bytes sem avisar, por isso o que passa do limite e recusado na entrada.
+        Um caracter acentuado conta dois bytes.
+      format: password
+      example: palavra-passe-boa
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Normalizado para minusculas e sem espacos nas pontas.
+        password:
+          $ref: "#/components/schemas/Password"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    LoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          $ref: "#/components/schemas/Password"
+    User:
+      type: object
+      required: [id, email, name, createdAt]
+      additionalProperties: false
+      description: >-
+        Projecao publica de uma conta. O hash da palavra-passe nunca e devolvido.
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+    Session:
+      type: object
+      required: [token, expiresAt, user]
+      additionalProperties: false
+      description: >-
+        A unica resposta onde o token aparece. E opaco, nao e um JWT, e o
+        servidor guarda apenas o seu resumo SHA-256.
+      properties:
+        token:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          description: 32 bytes aleatorios em hexadecimal.
+        expiresAt:
+          type: string
+          format: date-time
+          description: 30 dias apos a emissao.
+        user:
+          $ref: "#/components/schemas/User"
+    DocumentSource:
+      type: string
+      description: De onde veio o texto. Slug, pela mesma razao do `kind` de uma entidade.
+      pattern: "^[a-z][a-z0-9-]*$"
+      minLength: 1
+      maxLength: 40
+      default: paste
+      example: paste
+    CreateDocumentRequest:
+      type: object
+      required: [title, content]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        source:
+          $ref: "#/components/schemas/DocumentSource"
+        content:
+          type: string
+          minLength: 1
+          maxLength: 200000
+          description: >-
+            O limite vive aqui, na entrada, e nao no chunker: uma fronteira na
+            entrada e um 400 que o chamador consegue ler, uma fronteira no motor
+            e um documento truncado de que ninguem e avisado. Sao cerca de 170
+            pedacos.
+        entityId:
+          type: string
+          format: uuid
+          description: >-
+            Entidade de que o documento fala. E a junta com o grafo: uma cadeia
+            que passe por essa entidade passa a ter texto para mostrar. Apagar a
+            entidade poe este campo a null -- apagar o livro nao apaga as notas
+            sobre ele.
+    Document:
+      type: object
+      required: [id, entityId, title, source, content, createdAt, updatedAt]
+      additionalProperties: false
+      description: >-
+        O `embedding` nunca sai em nenhuma projeccao: sao 768 numeros que o
+        chamador nao consegue usar para nada.
+      properties:
+        id:
+          type: string
+          format: uuid
+        entityId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        title:
+          type: string
+        source:
+          $ref: "#/components/schemas/DocumentSource"
+        content:
+          type: string
+          description: Na forma normalizada, a mesma sobre que o hash foi calculado.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    DocumentSummary:
+      type: object
+      required:
+        - id
+        - entityId
+        - title
+        - source
+        - characters
+        - chunkCount
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        entityId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        title:
+          type: string
+        source:
+          $ref: "#/components/schemas/DocumentSource"
+        characters:
+          type: integer
+          minimum: 0
+        chunkCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    DocumentList:
+      type: object
+      required: [items, nextCursor]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentSummary"
+        nextCursor:
+          type:
+            - string
+            - "null"
+    IngestResult:
+      type: object
+      required: [document, chunks, model]
+      additionalProperties: false
+      properties:
+        document:
+          $ref: "#/components/schemas/Document"
+        chunks:
+          type: integer
+          minimum: 1
+        model:
+          type: string
+          description: >-
+            Que modelo gerou os vetores. Vetores de modelos diferentes nao sao
+            comparaveis, por isso este nome e tambem um predicado da busca.
+    EntityBrief:
+      type: object
+      required: [id, kind, title]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/EntityKind"
+        title:
+          type: string
+    Reached:
+      type: object
+      required: [score, hops, entity, via]
+      additionalProperties: false
+      description: >-
+        Uma entidade a que a pergunta chegou atraves do grafo, com o caminho que
+        a justifica.
+      properties:
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+        hops:
+          type: integer
+          minimum: 1
+        entity:
+          $ref: "#/components/schemas/EntityBrief"
+        via:
+          type: object
+          required: [seedEntity, similarity, strength, steps]
+          additionalProperties: false
+          description: O melhor caminho ate aqui. Todo o resultado explica porque esta ali.
+          properties:
+            seedEntity:
+              $ref: "#/components/schemas/EntityBrief"
+            similarity:
+              type: number
+            strength:
+              type: number
+            steps:
+              type: array
+              items:
+                type: object
+                required: [kind, weight, entity]
+                additionalProperties: false
+                properties:
+                  kind:
+                    $ref: "#/components/schemas/RelationKind"
+                  weight:
+                    $ref: "#/components/schemas/RelationWeight"
+                  entity:
+                    $ref: "#/components/schemas/EntityBrief"
+    RecallResult:
+      type: object
+      required: [query, model, matches, reached]
+      additionalProperties: false
+      description: >-
+        `matches` e `reached` ficam separados de proposito: junta-los numa lista
+        so exigiria um score que comparasse "um pedaco de texto" com "uma
+        entidade", e essas nao sao respostas do mesmo tipo.
+      properties:
+        query:
+          type: string
+        model:
+          type: string
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchHit"
+        reached:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reached"
+    SearchHit:
+      type: object
+      required: [similarity, chunk, document]
+      additionalProperties: false
+      properties:
+        similarity:
+          type: number
+          description: 1 menos a distancia cosseno. Maior e mais proximo.
+        chunk:
+          type: object
+          required: [id, position, content]
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              format: uuid
+            position:
+              type: integer
+              minimum: 0
+            content:
+              type: string
+        document:
+          type: object
+          required: [id, title, source, entityId]
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+            source:
+              $ref: "#/components/schemas/DocumentSource"
+            entityId:
+              type:
+                - string
+                - "null"
+              format: uuid
+    SearchResult:
+      type: object
+      required: [query, model, results]
+      additionalProperties: false
+      properties:
+        query:
+          type: string
+        model:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchHit"
+    ExplainRequest:
+      type: object
+      required: [question, facts]
+      additionalProperties: false
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 500
+        facts:
+          type: array
+          minItems: 1
+          maxItems: 40
+          description: >-
+            Tecto de 40. Um prompt sem tecto e um custo sem tecto, e quarenta
+            numeros ja e mais do que uma explicacao consegue usar.
+          items:
+            $ref: "#/components/schemas/Fact"
+    Fact:
+      type: object
+      required: [id, label, value, unit]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 60
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: >-
+            Os numeros que estiverem no rotulo contam como dados. Sem isso, uma
+            resposta que nomeasse «Fev 2027» era acusada de inventar o ano.
+        value:
+          type: number
+        unit:
+          type: string
+          enum: [EUR, count, months, percent]
+    ExplainResponse:
+      type: object
+      required: [answer]
+      additionalProperties: false
+      properties:
+        answer:
+          type: string
+    PlanState:
+      type: object
+      required: [state, events, ignored]
+      additionalProperties: false
+      properties:
+        state:
+          type: object
+          required: [assumptions, overrides, strategies]
+          additionalProperties: false
+          properties:
+            assumptions:
+              type: object
+              description: >-
+                As asserces do plano. Parte-se de DEFAULT_ASSUMPTIONS e aplica-se
+                cada `assumption.changed` por ordem de `seq`.
+              additionalProperties:
+                type: number
+            overrides:
+              type: object
+              description: >-
+                Ajustes indexados pelo numero do mes. Um mes sem ajuste nenhum
+                nao e uma chave: um objeto vazio contaria como mes ajustado.
+              additionalProperties:
+                $ref: "#/components/schemas/MonthOverride"
+            strategies:
+              type: array
+              description: Ids das estrategias activas, por ordem alfabetica.
+              items:
+                type: string
+        events:
+          type: object
+          required: [count, lastSeq]
+          additionalProperties: false
+          description: >-
+            Publicados para o momento em que o registo deixa de ser pequeno ser
+            visivel em vez de adivinhado: o fold precisa do registo inteiro, por
+            isso e o unico caminho de leitura sem pagina.
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            lastSeq:
+              type:
+                - integer
+                - "null"
+        ignored:
+          type: array
+          description: >-
+            Eventos que o fold nao conseguiu aplicar. Nunca um 500: o registo e
+            imutavel e pode sobreviver a um tipo, e uma entrega que removesse um
+            tipo tornaria o plano inteiro ilegivel por causa de uma linha.
+          items:
+            type: object
+            required: [seq, type, reason]
+            additionalProperties: false
+            properties:
+              seq:
+                type: integer
+              type:
+                type: string
+              reason:
+                type: string
+    MonthOverride:
+      type: object
+      additionalProperties: false
+      description: >-
+        Correcao pontual de um mes, nao um mes paralelo: o que nao estiver
+        preenchido continua a vir da projecao.
+      properties:
+        income:
+          type: number
+          description: Renda real recebida. Substitui o salario projetado.
+        fixedCosts:
+          type: number
+          description: Custos fixos reais, em valor positivo.
+        balance:
+          type: number
+          description: >-
+            Saldo real em conta no fim do mes. Reconcilia a projecao com o
+            extrato: a diferenca nao se propaga como erro.
+        skipBitcoin:
+          type: boolean
+        entries:
+          type: array
+          items:
+            type: object
+            required: [id, label, amount]
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: O id do evento que criou esta entrada.
+              label:
+                type: string
+              amount:
+                type: number
+                description: Positivo entra, negativo sai. O sinal e aplicado pelo fold.
+    EventType:
+      type: string
+      description: >-
+        Duas familias, e a diferenca que mais importa: `*.observed` substitui um
+        numero projetado pelo real, `*.recorded` acrescenta uma linha ao mes.
+        `salary.observed` e `income.recorded` estao a um nome de distancia e tem
+        efeitos opostos -- o primeiro diz que o salario do mes foi mesmo X, o
+        segundo diz que entrou X por cima. Troca-los duplica ou apaga renda, e o
+        resultado parece plausivel nos dois casos.
+      enum:
+        - balance.observed
+        - salary.observed
+        - costs.observed
+        - bitcoin.skipped
+        - expense.recorded
+        - income.recorded
+        - entry.removed
+        - override.cleared
+        - assumption.changed
+        - assumptions.reset
+        - strategy.toggled
+    PlanMonth:
+      type: integer
+      minimum: 1
+      maximum: 66
+      description: >-
+        Indice do mes no plano: 1 e Jul 2026 e 66 e Dez 2031. E o mesmo indice
+        que o motor de calculo usa.
+    BalanceObservedPayload:
+      type: object
+      required: [month, balance]
+      additionalProperties: false
+      properties:
+        month:
+          $ref: "#/components/schemas/PlanMonth"
+        balance:
+          type: number
+    MovementPayload:
+      type: object
+      required: [month, label, amount]
+      additionalProperties: false
+      properties:
+        month:
+          $ref: "#/components/schemas/PlanMonth"
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        amount:
+          type: number
+          minimum: 0
+          maximum: 1000000
+          description: >-
+            Sempre positivo. O sinal pertence ao tipo do evento, nao ao numero.
+    SalaryObservedPayload:
+      type: object
+      required: [month, income]
+      additionalProperties: false
+      description: A renda real do mes. Substitui o salario projetado.
+      properties:
+        month:
+          $ref: "#/components/schemas/PlanMonth"
+        income:
+          type: number
+          minimum: 0
+          maximum: 1000000
+    CostsObservedPayload:
+      type: object
+      required: [month, fixedCosts]
+      additionalProperties: false
+      description: >-
+        Os custos fixos reais do mes, em valor positivo. Substituem aluguel mais
+        variaveis.
+      properties:
+        month:
+          $ref: "#/components/schemas/PlanMonth"
+        fixedCosts:
+          type: number
+          minimum: 0
+          maximum: 1000000
+    BitcoinSkippedPayload:
+      type: object
+      required: [month, skipped]
+      additionalProperties: false
+      description: >-
+        Nao aportar em BTC neste mes. `false` desfaz o ajuste em vez de o
+        registar: nao aportar e o desvio, aportar e o plano.
+      properties:
+        month:
+          $ref: "#/components/schemas/PlanMonth"
+        skipped:
+          type: boolean
+    EntryRemovedPayload:
+      type: object
+      required: [entryId]
+      additionalProperties: false
+      description: >-
+        Remove um lancamento manual. O id de uma entrada e o id do evento que a
+        criou -- e o unico identificador estavel que ela tem, e um rotulo nao e
+        um, porque dois "Livros" no mesmo mes sao duas entradas.
+      properties:
+        entryId:
+          type: string
+          format: uuid
+    OverrideClearedPayload:
+      type: object
+      required: [month]
+      additionalProperties: false
+      description: Apaga todos os ajustes de um mes.
+      properties:
+        month:
+          $ref: "#/components/schemas/PlanMonth"
+    AssumptionsResetPayload:
+      type: object
+      additionalProperties: false
+      description: >-
+        Sem campos: por as assercoes nos valores por omissao e o facto inteiro.
+    AssumptionChangedPayload:
+      type: object
+      required: [key, value]
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 60
+        value:
+          oneOf:
+            - type: number
+            - type: string
+              maxLength: 200
+            - type: boolean
+    StrategyToggledPayload:
+      type: object
+      required: [strategyId, enabled]
+      additionalProperties: false
+      properties:
+        strategyId:
+          type: string
+          minLength: 1
+          maxLength: 60
+        enabled:
+          type: boolean
+    CreateEvent:
+      type: object
+      required: [type, occurredAt, payload]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: "#/components/schemas/EventType"
+        occurredAt:
+          type: string
+          format: date-time
+          description: >-
+            Quando o facto aconteceu. Nao e quando foi registado: os factos
+            chegam fora de ordem.
+        payload:
+          oneOf:
+            - $ref: "#/components/schemas/BalanceObservedPayload"
+            - $ref: "#/components/schemas/SalaryObservedPayload"
+            - $ref: "#/components/schemas/CostsObservedPayload"
+            - $ref: "#/components/schemas/BitcoinSkippedPayload"
+            - $ref: "#/components/schemas/MovementPayload"
+            - $ref: "#/components/schemas/EntryRemovedPayload"
+            - $ref: "#/components/schemas/OverrideClearedPayload"
+            - $ref: "#/components/schemas/AssumptionChangedPayload"
+            - $ref: "#/components/schemas/AssumptionsResetPayload"
+            - $ref: "#/components/schemas/StrategyToggledPayload"
+    Event:
+      type: object
+      required: [id, seq, type, occurredAt, recordedAt, payload]
+      additionalProperties: false
+      description: >-
+        O dono do evento nao e projetado: quem chama so ve os seus proprios
+        eventos, por isso o campo nao transporta informacao.
+      properties:
+        id:
+          type: string
+          format: uuid
+        seq:
+          type: integer
+          minimum: 1
+          description: Ordem total de gravacao. E tambem o cursor da listagem.
+        type:
+          $ref: "#/components/schemas/EventType"
+        occurredAt:
+          type: string
+          format: date-time
+        recordedAt:
+          type: string
+          format: date-time
+        payload:
+          type: object
+    EventList:
+      type: object
+      required: [items, nextCursor]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Event"
+        nextCursor:
+          type:
+            - integer
+            - "null"
+          description: >-
+            O seq do ultimo item quando a pagina veio cheia; null quando o
+            registo esgotou.
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHORIZED
+                - FORBIDDEN
+                - NOT_FOUND
+                - CONFLICT
+                - INTERNAL_ERROR
+            message:
+              type: string
+            details:
+              type: array
+              description: Opcional. Presente na validação de entrada.
+              items:
+                type: object
+                required: [path, message]
+                additionalProperties: false
+                properties:
+                  path:
+                    type: string
+                  message:
+                    type: string
+    EntityKind:
+      type: string
+      description: >-
+        Slug do tipo: minusculas, digitos e hifens, comecando por letra. Nao e
+        um enum, porque o nucleo tem de aceitar um dominio que ainda nao existe;
+        nao e texto livre, porque "Book", "book" e "books " seriam tres tipos
+        com um significado so, e a deriva e silenciosa.
+      pattern: "^[a-z][a-z0-9-]*$"
+      minLength: 1
+      maxLength: 40
+      example: book
+    RelationKind:
+      type: string
+      pattern: "^[a-z][a-z0-9-]*$"
+      minLength: 1
+      maxLength: 40
+      example: inspired
+    RelationWeight:
+      type: number
+      description: >-
+        Atenuacao em [0, 1]. A forca de uma cadeia e o produto dos pesos, por
+        isso uma ligacao fraca enfraquece tudo o que esta a jusante dela. Zero
+        e legal e significa uma aresta registada que nao transporta nada.
+      minimum: 0
+      maximum: 1
+      default: 1
+    Entity:
+      type: object
+      required: [id, kind, title, createdAt, updatedAt]
+      additionalProperties: false
+      description: >-
+        Projeccao publica de uma entidade. `userId` nao entra: quem chama ve
+        apenas as suas, por isso o campo nao transporta informacao.
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/EntityKind"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EntityEnvelope:
+      type: object
+      required: [entity]
+      additionalProperties: false
+      properties:
+        entity:
+          $ref: "#/components/schemas/Entity"
+    EntityList:
+      type: object
+      required: [items, nextCursor]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Entity"
+        nextCursor:
+          description: >-
+            Cursor da pagina seguinte, ou null quando a pagina veio curta. So
+            existe cursor quando a pagina veio cheia: uma pagina curta ja e o fim.
+          type:
+            - string
+            - "null"
+    CreateEntityRequest:
+      type: object
+      required: [kind, title]
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: "#/components/schemas/EntityKind"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Aparado nas pontas antes de ser guardado.
+    RenameEntityRequest:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+    Relation:
+      type: object
+      required: [id, sourceId, targetId, kind, weight, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        sourceId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/RelationKind"
+        weight:
+          $ref: "#/components/schemas/RelationWeight"
+        createdAt:
+          type: string
+          format: date-time
+    RelationEnvelope:
+      type: object
+      required: [relation]
+      additionalProperties: false
+      properties:
+        relation:
+          $ref: "#/components/schemas/Relation"
+    RelationEdge:
+      type: object
+      required: [relation, direction, entity]
+      additionalProperties: false
+      description: Uma aresta com a entidade da outra ponta ja resolvida.
+      properties:
+        relation:
+          $ref: "#/components/schemas/Relation"
+        direction:
+          type: string
+          enum: [out, in]
+          description: Sentido visto da entidade pedida.
+        entity:
+          $ref: "#/components/schemas/Entity"
+    RelationEdgeList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RelationEdge"
+    CreateRelationRequest:
+      type: object
+      required: [sourceId, targetId, kind]
+      additionalProperties: false
+      properties:
+        sourceId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          format: uuid
+          description: Diferente de sourceId. Uma aresta para si mesma e 400.
+        kind:
+          $ref: "#/components/schemas/RelationKind"
+        weight:
+          $ref: "#/components/schemas/RelationWeight"
+    ChainStep:
+      type: object
+      required: [relationId, kind, weight, entity]
+      additionalProperties: false
+      properties:
+        relationId:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/RelationKind"
+        weight:
+          $ref: "#/components/schemas/RelationWeight"
+        entity:
+          $ref: "#/components/schemas/Entity"
+    Chain:
+      type: object
+      required: [steps, strength, stoppedBy, loopsTo]
+      additionalProperties: false
+      description: >-
+        Um caminho maximo a partir da raiz. So caminhos maximos sao devolvidos:
+        um prefixo nao e uma resposta a "levou a que?".
+      properties:
+        steps:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ChainStep"
+        strength:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Produto dos pesos do caminho.
+        stoppedBy:
+          type: string
+          enum: [end, depth, cycle]
+          description: >-
+            `end` quando a ultima entidade nao tem arestas de saida, `depth`
+            quando o limite foi alcancado e havia mais, `cycle` quando o passo
+            seguinte voltaria a uma entidade que ja esta no caminho.
+        loopsTo:
+          description: >-
+            A entidade a que o ciclo voltaria. A aresta que fecha o ciclo nao
+            entra no caminho; este campo e que diz onde ele fecha.
+          type:
+            - string
+            - "null"
+    ChainList:
+      type: object
+      required: [root, maxDepth, truncated, chains]
+      additionalProperties: false
+      properties:
+        root:
+          $ref: "#/components/schemas/Entity"
+        maxDepth:
+          type: integer
+          minimum: 1
+          maximum: 5
+        truncated:
+          type: boolean
+          description: >-
+            Verdadeiro quando o tecto de 200 cadeias foi alcancado. O tecto
+            existe porque a ramificacao e multiplicativa: dez arestas de saida
+            por no dao cem mil cadeias a profundidade cinco.
+        chains:
+          type: array
+          items:
+            $ref: "#/components/schemas/Chain"
+  parameters:
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EntityId:
+      name: entityId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    ValidationError:
+      description: Entrada invalida. Nenhum efeito foi aplicado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            unknownType:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Invalid event
+                  details:
+                    - path: type
+                      message: Invalid discriminator value
+    Unauthorized:
+      description: O ator nao foi autenticado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            missingToken:
+              value:
+                error:
+                  code: UNAUTHORIZED
+                  message: Missing or malformed Bearer token
+            badCredentials:
+              value:
+                error:
+                  code: UNAUTHORIZED
+                  message: Invalid email or password
+    NotFound:
+      description: Rota ou recurso inexistente.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            unknownRoute:
+              value:
+                error:
+                  code: NOT_FOUND
+                  message: Unknown route
+    InternalError:
+      description: Falha inesperada. O corpo é genérico por desenho.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            generic:
+              value:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Internal server error

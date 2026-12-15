@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <title>ATLAS — painel</title>
+    <meta name="theme-color" content="#070711" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      /* Transparente de propósito: esta página é aberta numa moldura por cima
+         da vila, e o fundo tem de deixar ver o mundo por baixo. Aberta sozinha,
+         o próprio painel põe o seu escurecido. */
+      html, body, #root { height: 100%; margin: 0; background: transparent; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/painel.tsx"></script>
+  </body>
+</html>

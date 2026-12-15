@@ -1,0 +1,37 @@
+# Porque é que estes achados não são fugas.
+#
+# O GitGuardian apanhou strings com forma de palavra-passe neste repositório.
+# Está certo quanto ao padrão e errado quanto ao risco: nenhuma delas dá acesso
+# a coisa nenhuma. Ficam aqui excluídas **com a razão escrita**, porque silenciar
+# um alarme sem dizer porquê é pior do que o alarme — três avisos falsos ensinam
+# a ignorar o quarto, e o quarto pode ser verdadeiro.
+#
+# O que de facto é segredo neste projeto — a chave da PixelLab — vive no `.env`,
+# que está no `.gitignore` e nunca entrou num commit. Verificável:
+#
+#     git log --all -S "pixl_" --oneline     # não devolve nada
+#     git ls-files | grep "^\.env"           # só .env.example
+#
+# Se algum dia devolver alguma coisa, não é falso positivo: é rodar a chave na
+# PixelLab e reescrever o histórico.
+
+version: 2
+
+secret:
+  ignored-paths:
+    # Fixtures de teste. As palavras-passe aqui são literais em português
+    # («palavra-passe-boa», «palavra-passe-errada») escritas para exercer o
+    # bcrypt e os limites de comprimento. Não existem fora dos testes.
+    - "api/tests/**"
+    - "shared/**/*.test.ts"
+    - "client/src/**/*.test.ts"
+
+  ignored-matches:
+    # O modelo do `.env`, com valores de exemplo para quem clona o repositório.
+    - name: "DATABASE_URL de exemplo no .env.example"
+      match: "postgresql://user:password@127.0.0.1:5432/plano_financeiro"
+
+    # A base de dados descartável do gate de integração. Sobe num contentor,
+    # escuta em 127.0.0.1:55432, e é apagada no fim — ver api/docs/testing.md.
+    - name: "Postgres de teste, local e efémero"
+      match: "postgresql://plano_test:plano_test@127.0.0.1:55432/plano_financeiro_test"
