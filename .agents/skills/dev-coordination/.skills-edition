@@ -1,0 +1,7 @@
+{
+  "edition": "dev-team 1.2.0",
+  "files": {
+    "references/github-projects.md": "96a05d02550cb6b4e6877fc2963598362e41eb5b4d366097248ab8ba68ee97a0",
+    "SKILL.md": "2f35e8bd713a68f5e3cc3a0e1d36a9e724907834cbacef11c6d37369e9ed98ed"
+  }
+}
