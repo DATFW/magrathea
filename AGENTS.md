@@ -25,7 +25,7 @@ Only humans merge to `main`, release, change infrastructure, rotate secrets or m
 
 ## Coordination
 
-- **Board:** the DATFW GitHub Project for Magrathea, once it is created; its link goes here. One issue per task. Claim it before writing code: assign it to yourself and move it to *In progress*. Fields and lifecycle are in the dev-coordination skill, `references/github-projects.md`.
+- **Board:** [Magrathea Project](https://github.com/orgs/DATFW/projects/1) (owner `DATFW`, number `1`). Fields: Status (Backlog · Ready · In progress · In review · Done · Blocked), Front (Game · LLM · Agents · Platform), Size (S · M · L). One issue per task. Claim it before writing code: assign it to yourself and move it to *In progress*. Fields and lifecycle are in the dev-coordination skill, `references/github-projects.md`.
 - **Fronts and paths** (the target layout after the workspace restructure, ADR-010):
 
   | Front | Owns |

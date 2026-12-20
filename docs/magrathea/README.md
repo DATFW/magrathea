@@ -37,7 +37,7 @@ If an AI agent writes most of your code, this part is for you.
 **One-time setup.** Install `gh`, log in, run `gh auth refresh -s project` so the agent can move cards on the Project, and install Ollama.
 
 **How to work.**
-1. Pick an issue on the Project. **No issue, no code**: if it doesn't exist, ask your agent to draft it, and you confirm it.
+1. Pick an issue on the [Project](https://github.com/orgs/DATFW/projects/1). **No issue, no code**: if it doesn't exist, ask your agent to draft it, and you confirm it.
 2. Open your agent at the repository root and start with the issue: *"Work on issue #42."*
 3. The agent will read `AGENTS.md`, assign the issue to you and move it to *In progress*, and create the branch `<front>/42-<slug>`. It writes the test first, edits only the paths the issue owns, and opens a pull request that starts with `Closes #42` and lists the checks it ran.
 4. Get the review from another person, or from a fresh agent session driven by someone else, with *"Review PR #57 using dev-pr-review."* Never review your own change.
