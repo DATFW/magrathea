@@ -1,0 +1,43 @@
+name: Task
+description: One reviewable piece of work, for a person or an agent.
+title: "<goal in a few words>"
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One sentence. What changes for the user or the system?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance example
+      description: A concrete input and the expected result. This becomes the first test.
+    validations:
+      required: true
+  - type: textarea
+    id: owned
+    attributes:
+      label: Owned paths
+      description: Files or folders this task may change. Nobody else writes here while it is in progress.
+      placeholder: "client/src/modules/market/**"
+    validations:
+      required: true
+  - type: textarea
+    id: readonly
+    attributes:
+      label: Read-only paths
+      description: Contracts or code this task depends on but must not change.
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+      placeholder: "#12, #15"
+  - type: textarea
+    id: check
+    attributes:
+      label: Proving check
+      description: The command or manual check that shows it is done.
+    validations:
+      required: true

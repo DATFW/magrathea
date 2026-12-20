@@ -1,0 +1,12 @@
+{
+  "edition": "dev-team 1.2.0",
+  "files": {
+    "references/architecture.md": "7c9963ec985fc3b816c96d01789c440bdfe9dea9bed8116dca9cd80411e9beb7",
+    "references/conventions.md": "550126e6b835f08706a2d65fdb15a71448de6fb0566ace4327739b4661877c22",
+    "references/delivery-testing.md": "f6101c5c69f99a22e1f87bb56905e33f21d3099cab9a2a3b06cd666f060168c7",
+    "references/http-auth.md": "3640338f8f76449d75cf14b5ca42bc906c41e5a2abb723657beb041721482c1e",
+    "references/operations.md": "93370c35b805a8fb4b3d1678d71e4b84b353e242252eea80d708109d6b8b6513",
+    "references/source-decisions.md": "526a65723a08607b62a2a4b6527213e39bb6d6bb5ecb4e0cd2f36dac822c9f43",
+    "SKILL.md": "e89bf7a8f6f1b79c20b2f18d19a0c0f23aaf6499608a9a5c016fb8892eb57bed"
+  }
+}
