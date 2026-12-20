@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: ATLAS API
+  title: Magrathea API
   version: 0.8.0
   description: >-
     Núcleo do ATLAS: contas, entidades, relações entre domínios, e o registo

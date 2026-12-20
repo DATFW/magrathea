@@ -1,4 +1,6 @@
-# ATLAS
+# Magrathea
+
+> **Formerly ATLAS.** New to the team? Start with [`docs/magrathea/README.md`](docs/magrathea/README.md): who works on what, the architecture, and how to vibe code with the team skills. This README still describes the project under its old name and is being rewritten.
 
 Um sistema cognitivo pessoal: guarda factos sobre a vida de uma pessoa, liga-os
 entre domínios, e deixa simular decisões antes de as tomar.
