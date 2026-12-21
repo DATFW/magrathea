@@ -1,234 +1,239 @@
-# A sombra, a roupa e a casa
+# The shadow, the clothes and the house
 
-O plano para o que foi pedido em Dezembro/2026: um companheiro que monitoriza,
-um personagem que se edita, uma loja de roupa, uma casa, um guarda-roupa da
-semana, e a biblioteca com o calendário de leitura de 2027.
+The plan for what was asked for in December 2026: a companion that monitors, a
+character you can edit, a clothing shop, a house, a weekly wardrobe, and the
+library with the 2027 reading calendar.
 
-Este documento existe antes do código porque é trabalho de dimensão, e porque
-há aqui uma ideia estrutural que vale mais do que qualquer uma das peças.
+This document exists before the code because it is a sizable piece of work, and
+because there is a structural idea here worth more than any one of the pieces.
 
-> **Estado, 6 de Dezembro de 2026.** Está tudo construído menos a S4, que
-> espera pelo Ollama a correr. O que o plano diz abaixo manteve-se de pé quase
-> por inteiro; onde a realidade o corrigiu, está marcado **«na prática»**.
+> **Status, 6 December 2026.** Everything is built except S4, which waits for
+> Ollama to be running. What the plan says below held up almost entirely; where
+> reality corrected it, it is marked **"in practice"**.
 
 ---
 
-## A ideia estrutural: não são enfeites, é o mesmo sistema vestido de outra maneira
+## The structural idea: they are not decorations, it is the same system dressed differently
 
-A tentação é ler isto como uma lista de coisas bonitas para acrescentar. Não é
-— e tratá-lo assim seria construir um jogo ao lado da aplicação em vez de os
-fundir.
+The temptation is to read this as a list of pretty things to add. It isn't — and
+treating it that way would mean building a game next to the application instead
+of merging them.
 
-| O que foi pedido | O que é, por baixo |
+| What was asked for | What it is, underneath |
 | --- | --- |
-| a loja de roupa | o **mercado**, com outro inventário. Comprar um chapéu é `addEntry(mês, "chapéu", −30)` — o mecanismo já existe e já está testado |
-| a casa | os **custos fixos**, que o motor já modela (`rent2026`, `variableCosts`). O que muda é poder entrar neles |
-| o guarda-roupa da semana | uma simulação **semanal**, e o motor é mensal. **É a única peça que pede motor novo** |
-| a sombra | a **camada cognitiva** (F6), com cara. Não é um chatbot ao lado: é a interface do que já está construído |
-| a biblioteca | a **memória** (F4), com dados reais — o calendário de 2027 |
+| the clothing shop | the **market**, with another inventory. Buying a hat is `addEntry(month, "hat", −30)` — the mechanism already exists and is already tested |
+| the house | the **fixed costs**, which the engine already models (`rent2026`, `variableCosts`). What changes is being able to walk into them |
+| the weekly wardrobe | a **weekly** simulation, and the engine is monthly. **It is the only piece that asks for a new engine** |
+| the shadow | the **cognitive layer** (F6), with a face. It is not a chatbot on the side: it is the interface to what is already built |
+| the library | the **memory** (F4), with real data — the 2027 calendar |
 
-Isto é uma boa notícia e uma exigência ao mesmo tempo. Boa notícia: quase tudo
-assenta em motores que existem e estão testados. Exigência: se o chapéu que se
-compra não mexer no plano, isto vira um jogo de vestir com uma folha de cálculo
-escondida atrás — exactamente o que o lobby existe para não ser.
+This is good news and a demand at the same time. Good news: almost everything
+rests on engines that exist and are tested. Demand: if the hat you buy doesn't
+move the plan, this becomes a dress-up game with a spreadsheet hidden behind it —
+exactly what the lobby exists not to be.
 
-**A regra que vale para tudo o que se seguir:** nada se veste, compra ou entra
-sem deixar rasto no plano. Se não custa nada, não vai para o mundo.
+**The rule that holds for everything that follows:** nothing is worn, bought or
+entered without leaving a trace in the plan. If it costs nothing, it doesn't go
+into the world.
 
 ---
 
-## A sombra
+## The shadow
 
-### O que ela é
+### What it is
 
-Um companheiro que anda com a personagem e fala quando tem alguma coisa para
-dizer. Monitoriza o que o ATLAS já sabe: o plano, os livros, e — quando
-existir — a agenda.
+A companion that walks with the character and speaks when it has something to
+say. It monitors what ATLAS already knows: the plan, the books, and — when it
+exists — the calendar.
 
-### O risco, dito à cabeça
+### The risk, stated up front
 
-**É a peça com maior probabilidade de virar brinquedo.** Uma mascote que diz
-coisas genéricas («estás a ir bem!») é pior do que não existir: ensina a
-ignorá-la, e no dia em que ela tiver algo importante a dizer ninguém lê.
+**It is the piece most likely to become a toy.** A mascot that says generic
+things ("you're doing great!") is worse than not existing: it teaches you to
+ignore it, and the day it has something important to say nobody reads it.
 
-### A regra que a salva
+### The rule that saves it
 
-A mesma que já governa a camada de inteligência, aplicada a um companheiro:
+The same one that already governs the intelligence layer, applied to a
+companion:
 
-> **A sombra nunca diz nada que não possa citar.**
+> **The shadow never says anything it can't cite.**
 
-Cada frase dela carrega a sua fonte — um mês do plano, um livro da lista, uma
-entrada da agenda. Uma frase sem fonte não sai. O verificador de
-`shared/intelligence/explain.ts` já faz metade disto: garante que todo o número
-que o modelo escreve é um dos números dados.
+Each of its sentences carries its source — a month of the plan, a book on the
+list, a calendar entry. A sentence without a source doesn't go out. The verifier
+in `shared/intelligence/explain.ts` already does half of this: it guarantees that
+every number the model writes is one of the numbers it was given.
 
-Consequência prática: **a sombra cala-se muito.** É o comportamento correcto.
-Um companheiro que fala três vezes por dia com um facto na mão vale mais do que
-um que fala a toda a hora.
+Practical consequence: **the shadow stays quiet a lot.** That is the right
+behavior. A companion that speaks three times a day with a fact in hand is worth
+more than one that talks all the time.
 
-### Fases
+### Phases
 
-| # | O que entrega | Estado |
+| # | What it delivers | Status |
 | --- | --- | --- |
-| S1 | A sombra existe e segue a personagem. Não fala | **feito** |
-| S2 | Fala do **plano**: o mês apertado, um gasto lançado, uma alavanca ligada. Sem LLM — frases de molde, com o número ao lado | **feito** |
-| S3 | Fala dos **livros**: o que está atrasado no calendário, o que vem a seguir | **feito** |
-| S4 | Fala com o **modelo**, pelo `explain`, e só o que passa no verificador | falta — espera pelo Ollama (F6.7) |
-| S5 | **Monitoriza**: verifica sozinha e só interrompe quando algo mudou de estado | **feito** |
+| S1 | The shadow exists and follows the character. It doesn't speak | **done** |
+| S2 | It talks about the **plan**: the tight month, an expense logged, a lever switched on. No LLM — template sentences, with the number beside them | **done** |
+| S3 | It talks about the **books**: what is behind schedule in the calendar, what comes next | **done** |
+| S4 | It talks with the **model**, through `explain`, and only what passes the verifier | missing — waits for Ollama (F6.7) |
+| S5 | It **monitors**: checks on its own and only interrupts when something changed state | **done** |
 
-**A S2 é a que prova a ideia** e não precisa de modelo nenhum. Se uma sombra
-com frases de molde e factos reais já for útil, o resto é melhoria. Se não for,
-nenhum LLM a salva.
+**S2 is the one that proves the idea**, and it needs no model at all. If a
+shadow with template sentences and real facts is already useful, the rest is
+improvement. If it isn't, no LLM saves it.
 
-### Na prática — o que a construção ensinou
+### In practice — what building it taught
 
-**Verificar frases de molde não é redundante, e é a decisão que mais vale
-aqui.** Eu escrevi as frases, os números vêm das variáveis: parecia que o
-`verifyAnswer` não tinha nada que fazer na S2. Tem duas coisas. A primeira é
-que fecha a porta por onde a S4 vai entrar — quando o modelo começar a
-escrever estas frases, a fechadura já está posta e testada em vez de ser
-acrescentada por cima. A segunda é que apanhou um caso a sério logo: metade
-das alavancas traz números no nome — o nome de uma alavanca é derivado do
-plano, e diz o montante que ela move — e nomear uma alavanca ligada sem dar
-esse montante como facto **era inventar o número**. O verificador deitou a
-frase fora, e tinha razão.
+**Verifying template sentences is not redundant, and it is the most valuable
+decision here.** I wrote the sentences, the numbers come from variables: it
+seemed `verifyAnswer` had nothing to do in S2. It has two things. The first is
+that it closes the door S4 will come in through — when the model starts writing
+these sentences, the lock is already in place and tested instead of being added
+on top. The second is that it caught a real case right away: half the levers
+carry numbers in their name — a lever's name is derived from the plan, and says
+the amount it moves — and naming a switched-on lever without giving that amount
+as a fact **was inventing the number**. The verifier threw the sentence away, and
+it was right.
 
-**A assinatura da S5 são os números, não o texto.** Guardar o texto parecia
-equivalente. Não é: o texto muda quando eu mexo numa frase de molde, e isso
-faria a sombra interromper por causa de um commit meu. Os números só mudam
-quando o plano muda, que é a definição de «mudou de estado».
+**S5's signature is the numbers, not the text.** Storing the text seemed
+equivalent. It isn't: the text changes when I touch a template sentence, and that
+would make the shadow interrupt because of a commit of mine. The numbers only
+change when the plan changes, which is the definition of "changed state".
 
-**O `E` dela vem por último no árbitro.** Ela anda sempre a dois metros e meio
-da personagem, por isso reclamar o `E` cedo roubava-o a tudo o que tem lugar
-fixo. Em campo aberto, onde o `E` não é de ninguém, é dela.
+**Its `E` comes last in the arbiter.** It always walks two and a half meters from
+the character, so claiming `E` early stole it from everything that has a fixed
+place. In open ground, where `E` belongs to nobody, it is the shadow's.
 
-**Quatro segundos de respeito a chegar.** O aviso disparava no primeiro
-fotograma em que a sombra existia — por cima do ecrã ainda a aparecer — e o
-balão expirava antes de alguém o ler. Um aviso que ninguém lê é um aviso que
-não foi dado.
+**Four seconds of grace on arrival.** The notice fired on the first frame in
+which the shadow existed — over a screen still fading in — and the speech bubble
+expired before anyone read it. A notice nobody reads is a notice that wasn't
+given.
 
-**O `Recado` não mora no motor financeiro.** Mudou para
-`shared/intelligence/`, porque o dinheiro é o primeiro domínio de que ela fala
-e não o único: deixá-lo em `shared/finance/` obrigava a torre a importar
-finanças para falar de livros.
+**`Recado` doesn't live in the finance engine.** It moved to
+`shared/intelligence/`, because money is the first domain it talks about and not
+the only one: leaving it in `shared/finance/` forced the tower to import finance
+to talk about books.
 
 ---
 
-## O personagem, a loja e o guarda-roupa
+## The character, the shop and the wardrobe
 
-### O que o kit dá, e o que não dá
+### What the kit gives, and what it doesn't
 
-Verificado no pacote, não presumido: o **Kenney Mini Characters** traz 20
-corpos inteiros e acessórios — óculos, óculos de sol, máscara, bengala, espada,
-escudo, arco, lança, mala. **Não traz chapéus nem cabelos**: cabelo e roupa
-vêm cozidos em cada corpo.
+Checked in the package, not assumed: **Kenney Mini Characters** brings 20 full
+bodies and accessories — glasses, sunglasses, mask, cane, sword, shield, bow,
+spear, bag. **It brings no hats or hair**: hair and clothes are baked into each
+body.
 
-Ou seja, «colocar chapéu, mudar cabelo» **não se faz com o que temos**. Três
-caminhos, por ordem de custo:
+In other words, "put on a hat, change the hair" **can't be done with what we
+have**. Three paths, in order of cost:
 
-| Caminho | O que custa |
+| Path | What it costs |
 | --- | --- |
-| **20 corpos + acessórios** | nada. É o editor de hoje, mais os acessórios que o pacote já tem |
-| **Procurar um pacote modular CC0** | uma busca; o Kenney pode ter um. Por confirmar — não consegui abrir o site |
-| **Modelar as peças** | caro, e fora do que este projeto sabe fazer bem |
+| **20 bodies + accessories** | nothing. It is today's editor, plus the accessories the package already has |
+| **Look for a modular CC0 package** | a search; Kenney may have one. To be confirmed — I couldn't open the site |
+| **Model the pieces** | expensive, and outside what this project does well |
 
-**Proponho o primeiro agora e o segundo a seguir**, porque o primeiro já dá
-uma loja com stock real e o segundo pode nunca existir.
+**I propose the first now and the second next**, because the first already gives
+a shop with real stock and the second may never exist.
 
-**Na prática, nenhum dos três.** O que aconteceu foi um quarto caminho, que
-este plano não previu porque na altura a personagem ainda era um modelo 3D do
-Kenney: ela passou a ser **desenhada no Aseprite**, em píxeis, e aí chapéu e
-cabelo custam o que custa desenhá-los — que é pouco, porque o `draw-avatar.lua`
-já os tem por parâmetro. Seis visuais, e cada um é uma folha inteira.
+**In practice, none of the three.** What happened was a fourth path, which this
+plan didn't foresee because at the time the character was still a Kenney 3D
+model: it came to be **drawn in Aseprite**, in pixels, and then hat and hair cost
+what drawing them costs — which is little, because `draw-avatar.lua` already
+takes them as parameters. Six looks, and each one is a whole sheet.
 
-A consequência para o guarda-roupa é real e está escrita no motor: **cada peça
-é um visual inteiro, não uma camada**. Seis peças são seis fatos possíveis e
-não seis vezes seis.
+The consequence for the wardrobe is real and is written in the engine: **each
+piece is a whole look, not a layer**. Six pieces are six possible outfits, not
+six times six.
 
-### A loja de roupa
+### The clothing shop
 
-A loja **é o mercado com outro inventário**. Cada peça tem preço, e comprá-la:
+The shop **is the market with another inventory**. Each piece has a price, and
+buying it:
 
-1. lança a despesa no mês corrente — `addEntry`, que já existe;
-2. põe a peça no guarda-roupa;
-3. deixa-a disponível para vestir.
+1. logs the expense in the current month — `addEntry`, which already exists;
+2. puts the piece in the wardrobe;
+3. makes it available to wear.
 
-**Uma peça que não se compra não se veste.** É isso que faz a loja ser parte da
-simulação em vez de um menu de aparência.
+**A piece that isn't bought isn't worn.** That is what makes the shop part of the
+simulation instead of an appearance menu.
 
-### O guarda-roupa da semana
+### The weekly wardrobe
 
-É a peça que pede **motor novo**, e a única. O motor financeiro trabalha em
-meses; um guarda-roupa semanal é outra granularidade.
+It is the piece that asks for a **new engine**, and the only one. The finance
+engine works in months; a weekly wardrobe is another granularity.
 
-A pergunta que ele responde não é financeira — é «o que visto esta semana com
-o que tenho?». O que o liga ao dinheiro é o inverso: **vê-se depressa o que
-falta**, e o que falta tem preço na loja.
+The question it answers isn't financial — it is "what do I wear this week with
+what I have?". What ties it to money is the reverse: **you quickly see what is
+missing**, and what is missing has a price in the shop.
 
-Motor puro novo, testável sem GPU nem base de dados — como todos os outros.
+A new pure engine, testable without a GPU or a database — like all the others.
 
-**Na prática ficou em `client/src/modules/wardrobe/` e não em `shared/`.** O
-`shared/` é o que os dois lados usam, e a API não veste ninguém; alargar o
-significado de `shared/` para caber um guarda-roupa era a mentira maior.
+**In practice it ended up in `client/src/modules/wardrobe/` and not in
+`shared/`.** `shared/` is what both sides use, and the API doesn't dress anyone;
+stretching the meaning of `shared/` to fit a wardrobe was the bigger lie.
 
-E a medida do que falta precisou de duas, não de uma. Com duas peças alternadas
-a semana já não tem repetições seguidas, por isso «tira zero repetições»
-aparecia ao lado de todas as peças — verdade, e inútil: ele veste a mesma coisa
-quatro dias em sete. O que a terceira peça melhora é a **variedade**.
+And the measure of what is missing needed two measures, not one. With two pieces
+alternating, the week no longer has back-to-back repeats, so "removes zero
+repeats" appeared next to every piece — true, and useless: he wears the same
+thing four days out of seven. What the third piece improves is **variety**.
 
-### A casa
+### The house
 
-Entrar na casa e ver os custos fixos como objectos: a renda é a porta, a luz é
-o candeeiro, a internet é a mesa. Mexer num deles muda o plano.
+Walking into the house and seeing the fixed costs as objects: the rent is the
+door, electricity is the lamp, the internet is the desk. Touching one of them
+changes the plan.
 
-É o mesmo que a estante dos 66 meses tentou fazer e falhou duas vezes, e a
-lição aplica-se: **poucos objectos, não sessenta e seis.** Os custos fixos são
-cinco ou seis. Isso tem hipótese.
+It is the same thing the 66-month shelf tried to do and failed twice, and the
+lesson applies: **few objects, not sixty-six.** The fixed costs are five or six.
+That has a chance.
 
-**Na prática, metade.** A casa está construída e o painel edita os quatro
-números dos custos fixos, com os cinco anos somados ao lado. O que ainda não
-existe é a parte de **ver cada custo como um objecto** — a renda na porta, a
-luz no candeeiro. Fica por fazer, e continua a ser boa ideia pela mesma razão:
-são cinco ou seis coisas, não sessenta e seis.
+**In practice, half.** The house is built and the panel edits the four fixed-cost
+numbers, with the five years summed beside them. What doesn't exist yet is the
+part where **each cost is seen as an object** — the rent on the door,
+electricity on the lamp. It is still to do, and it is still a good idea for the
+same reason: they are five or six things, not sixty-six.
 
 ---
 
-## A biblioteca
+## The library
 
-O calendário de 2027 — **34 livros, 12 meses** — é o primeiro conjunto de
-dados reais que o ATLAS tem fora do financeiro. Entra como tal.
+The 2027 calendar — **34 books, 12 months** — is the first set of real data
+ATLAS has outside finance. It comes in as such.
 
-| # | O que entrega | Depende de |
+| # | What it delivers | Depends on |
 | --- | --- | --- |
-| B1 | O calendário carregado na torre: mês, livros, carga | — |
-| B2 | Estado de leitura e ritmo: o que está atrasado face ao mês corrente | B1 |
-| B3 | As três regras de leitura — principal, paralelo, oportunidade — como campos do livro | B1 |
-| B4 | A nota de cada livro indexada na memória vetorial | Dívida 1 |
-| B5 | «O livro que li em março levou a quê?» — recuperação híbrida com cara | B4, F5 |
+| B1 | The calendar loaded in the tower: month, books, load | — |
+| B2 | Reading status and pace: what is behind relative to the current month | B1 |
+| B3 | The three reading rules — main, parallel, opportunity — as fields of the book | B1 |
+| B4 | Each book's note indexed in vector memory | Debt 1 |
+| B5 | "The book I read in March led to what?" — hybrid recall with a face | B4, F5 |
 
-A **B5 é a razão de o ATLAS existir**. Tudo o resto nesta lista é infra-estrutura
-para lá chegar.
+**B5 is the reason ATLAS exists.** Everything else in this list is
+infrastructure to get there.
 
-### Uma nota sobre o ritmo
+### A note on pace
 
-O calendário diz 30–40 páginas por dia e 3 livros por mês. Setembro tem quatro
-e Junho tem um. **A carga não é uniforme e o calendário já o sabe** — a coluna
-«carga estimada» diz «muito alta» em cinco meses seguidos, de Maio a Outubro.
+The calendar says 30–40 pages a day and 3 books a month. September has four and
+June has one. **The load isn't uniform and the calendar already knows it** — the
+"estimated load" column says "very high" for five months in a row, from May to
+October.
 
-Isso é um facto que a sombra pode usar: não «estás atrasado», mas «estás no
-quarto mês seguido de carga muito alta». A diferença entre ralhar e informar.
+That is a fact the shadow can use: not "you're behind", but "you're in the fourth
+month in a row of very high load". The difference between scolding and informing.
 
 ---
 
-## A ordem que recomendo
+## The order I recommend
 
-1. **B1** — o calendário na torre. É dado real, não custa nada, e torna a torre
-   dele em vez de um exemplo.
-2. **S2** — a sombra a falar do plano, sem LLM. Prova a ideia com frases de
-   molde e factos reais.
-3. **A loja + os acessórios** — stock pequeno, com preço, a lançar no plano.
-4. **A casa** — cinco ou seis custos fixos como objectos.
-5. **O guarda-roupa** — motor novo, quando houver roupa que chegue para o
-   justificar.
+1. **B1** — the calendar in the tower. It is real data, costs nothing, and makes
+   the tower his instead of an example.
+2. **S2** — the shadow talking about the plan, without an LLM. It proves the idea
+   with template sentences and real facts.
+3. **The shop + the accessories** — small stock, with prices, logging to the plan.
+4. **The house** — five or six fixed costs as objects.
+5. **The wardrobe** — a new engine, once there are enough clothes to justify it.
 
-E, atravessado em tudo: **se não custa nada, não vai para o mundo.**
+And, running through everything: **if it costs nothing, it doesn't go into the
+world.**

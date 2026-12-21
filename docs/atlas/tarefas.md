@@ -1,351 +1,350 @@
-# ATLAS — o projeto inteiro
+# ATLAS — the whole project
 
-Este documento não é a lista da fase do jogo. É o **projeto todo**: o que o
-ATLAS tem de ser, por fases, com o que está feito, o que falta e o que está
-bloqueado. A versão anterior deste ficheiro só listava o lobby, e isso dava a
-impressão errada — a de que o lobby é o projeto.
+This document is not the game phase's list. It is the **whole project**: what
+ATLAS has to be, by phases, with what is done, what is missing and what is
+blocked. The previous version of this file only listed the lobby, and that gave
+the wrong impression — that the lobby is the project.
 
-## O veredicto honesto, antes das tabelas
+## The honest verdict, before the tables
 
-**Dezembro/2026 fechou a distância mais larga: o mundo passou a ser a
-aplicação.** Cinco edifícios abrem painéis com os números dele, a personagem
-é dele, e há uma criatura que o segue e lhe diz factos do plano.
+**December 2026 closed the widest gap: the world became the application.** Five
+buildings open panels with his numbers, the character is him, and there is a
+creature that follows him and tells him facts from the plan.
 
-Por baixo: 589 testes verdes, um motor financeiro que projeta 66 meses e
-reconcilia com o extrato, um grafo dentro do Postgres, memória vetorial,
-recuperação híbrida, autenticação com sessões opacas.
+Underneath: 589 green tests, a finance engine that projects 66 months and
+reconciles with the bank statement, a graph inside Postgres, vector memory,
+hybrid recall, authentication with opaque sessions.
 
-Por cima, e já não é a barraca sozinha: o banco, o mercado com a loja de
-roupa, o cartório, a casa com o guarda-roupa da semana, a torre com o
-calendário de 2027, e a sombra. O que falta é nomeável e é menos do que era:
+On top, and it is no longer the stall alone: the bank, the market with the
+clothing shop, the registry office, the house with the weekly wardrobe, the
+tower with the 2027 calendar, and the shadow. What is missing can be named and is
+less than it was:
 
-1. **A inteligência tem um chamador mas não tem voz.** O `POST
-   /intelligence/explain` existe e o verificador está testado; o que ainda
-   não acontece é um modelo escrever uma frase que chegue ao mundo. A sombra
-   fala com frases de molde (S2, S3) porque a S4 espera pelo Ollama a correr.
-2. **Dois dos quatro domínios têm lugar no mundo.** O dinheiro e os livros
-   têm; a memória vetorial e o grafo continuam a ser API sem interface. A
-   pergunta que justifica o ATLAS — «o livro que li em março levou a quê?» —
-   ainda não tem o outro lado da seta.
-3. **A arte deixou de ser um esboço só na personagem.** As folhas do Aseprite
-   são finais; os edifícios continuam a ser o kit CC0, e isso é para ficar.
+1. **The intelligence has a caller but no voice.** `POST /intelligence/explain`
+   exists and the verifier is tested; what doesn't happen yet is a model writing
+   a sentence that reaches the world. The shadow speaks with template sentences
+   (S2, S3) because S4 waits for Ollama to be running.
+2. **Two of the four domains have a place in the world.** Money and books do;
+   vector memory and the graph are still API with no interface. The question that
+   justifies ATLAS — "the book I read in March led to what?" — still has no other
+   end of the arrow.
+3. **The art stopped being a sketch only for the character.** The Aseprite sheets
+   are final; the buildings are still the CC0 kit, and that is here to stay.
 
-As fases abaixo estão por ordem de quanto fecham essa distância.
-
----
-
-## F0 · Fundações — **feito**
-
-| Peça | Estado |
-| --- | --- |
-| Motor financeiro puro (66 meses, estratégias, cenários, assistente, superfície) | feito, 99 testes contra a folha original |
-| Composição de caminhos do grafo (`shared/graph/chains.ts`) | feito |
-| Fold do registo de eventos → estado do plano, e o inverso | feito |
-| Divisão de documentos e recuperação híbrida (motores puros) | feito |
-| API: auth com sessões Bearer opacas, eventos, entidades, plano, memória | escrita; **nunca exercida contra Postgres** (ver Dívida) |
-| Fronteira do modelo: interface `LanguageModel` + adaptador Ollama | a interface e o `embed` ligados; o `complete` **sem chamador** |
-| OpenAPI 3.1 válido, 0.7.0 | feito |
-| Cadeia de produção de arte (Aseprite headless + PixelLab, paleta imposta) | feito |
-
-## F1 · O mundo — **feito, e é um esboço**
-
-| Peça | Estado |
-| --- | --- |
-| Chão, luz, sombras, chuva, poeira, candeeiros | feito |
-| Personagem que anda (WASD, clique, correr), colisão com subdivisão, câmara que segue e faz zoom | feito |
-| A vila: casas com volume, telhados grandes, árvores, cerca | feito |
-| O lobby é a aplicação: ocupa o `/`, ecrã inteiro, sem cabeçalho | feito |
-| Hotspots: aproximar, `E`, painel, `Esc` | feito |
-| A cópia do `lofi-lobby` passa a ser a porta de entrada (`/`); a aplicação antiga fica em `/antigo.html` | feito |
-| Os cinco lugares abrem painéis reais, numa moldura sobre o mundo (`/painel.html?lugar=…`) | feito |
-| A interface do mundo em português | feito |
-| A ligação de multijogador desligada atrás de `MULTIJOGADOR` — eram 126 falhas de WebSocket contra uma sala que não é nossa | feito |
-
-## F2 · O banco — o financeiro como lugar
-
-O **banco medieval** substitui a barraca como lugar do controlo financeiro.
-Pedra, pórtico, arcada, cofre — um sítio onde se guarda dinheiro lê-se como um
-sítio onde se guarda dinheiro, e isso faz metade do trabalho que um sprite de
-mercador fazia mal.
-
-| # | Tarefa | Estado |
-| --- | --- | --- |
-| F2.1 | O edifício: pedra, pórtico sobre colunas, arcada, telhado de ardósia | **feito** |
-| F2.2 | A estante dos 66 meses | **morta** — tentada duas vezes, recusada à terceira. Ver a nota abaixo |
-| F2.3 | O livro-razão: `E` abre os 66 meses legíveis | **feito**, e agora numa página de livro em vez de um modal escuro |
-| F2.4 | O assistente de decisão dentro do banco | feito |
-| F2.5 | Editar um mês e fixar o saldo do extrato **de dentro do mundo** | falta |
-| F2.8 | **O banco parecer um banco** | **feito com o que havia** — pódio, escadaria, colunata, luz pela porta, candeeiros. Sem pacotes novos |
-| F2.9 | Arcas, cofre e balança **dentro** do pórtico — o que falta para dizer «tesouraria» e não só «edifício civil». Vêm do *Survival Kit* ou do *Pirate Kit* do Kenney, ambos CC0 | descarregar um dos dois |
-| F2.6 | Olhar para um frasco e ter o número dito — precisão sem grelha | **morta com os frascos** (F2.2) |
-| F2.7 | Os **cenários** como parte do banco | **feito** — aba «Os caminhos», 18 finais ordenados pelo dinheiro, com o custo de escolher cada um |
-| F2.10 | A **superfície de sensibilidade** como parte do banco | **feito** — linha de equilíbrio primeiro, grelha a seguir |
-
-### Nota sobre a estante dos 66 meses (F2.2) — morta
-
-Construída duas vezes, retirada duas vezes, e **recusada à terceira pelo autor
-do projeto, em Dezembro de 2026**, quando lhe foi proposta outra vez:
-
-> «frascos?? é uma ideia muito ruim .. que possamos entrar no banco .. ver as
-> finanças»
-
-A decisão não é sobre a execução — é sobre a ideia. O que ela diz, e que as
-duas tentativas não tinham percebido: **a fachada não é onde os números vivem.
-A fachada diz que ali há um banco; entra-se para os ver.** Um frasco por mês é
-um gráfico de barras disfarçado de objecto, e um gráfico de barras dentro de um
-jogo é a aplicação financeira a espreitar — que é o que o lobby existe para
-evitar.
-
-Em Dezembro de 2026 a matemática da prateleira (`jarSlot`, `jarX`, `jarY`,
-`jarZ`, `JAR_ROWS`, `JAR_COLS`) saiu do `village.ts`. Estava exportada,
-documentada e **nunca tinha sido chamada por ninguém**: código morto a
-descrever uma ideia viva, que parece uma peça por ligar em vez de uma decisão
-tomada. Ficou lá uma lápide a explicar porquê, para não haver quarta tentativa.
-
-O que fica no lugar: o aviso à porta de cada lugar deixou de ser um
-substantivo — «E O banco» — e passou a ser o que se faz lá, «E entrar no
-banco». Era o único grupo de avisos da vila que não dizia um verbo, e eram
-precisamente os cinco que abrem a aplicação.
-
-O que se segue abaixo é o registo das duas tentativas, mantido porque explica
-*porque* é que a terceira foi recusada.
-
-**Primeira versão:** a *altura do frasco* era o saldo. Parece óbvio e não é —
-66 cilindros de alturas diferentes não se lêem como frascos, lêem-se como
-barras. Um gráfico de barras dentro de um jogo é a aplicação financeira a
-espreitar outra vez, que é precisamente o que o lobby existe para evitar.
-
-**Segunda versão:** todos os frascos iguais, a variar o recheio. A metáfora
-estava certa — um frasco de moedas meio cheio — e continuou a não funcionar:
-doze colunas por seis fileiras de objectos pequenos lêem-se como uma textura,
-não como 66 coisas, e a grelha acesa tapava o banco inteiro.
-
-**O diagnóstico que vale mais do que as duas:** o autor do projeto, que sabia
-do que se tratava, perguntou «o que são essas coisas amarelas?». Quando quem
-desenhou a coisa não a reconhece, a ideia não está a funcionar — e isso é um
-dado melhor do que qualquer opinião sobre se está bonita.
-
-**O que ficou por resolver, e já não se resolve aqui:** 66 de qualquer coisa é
-muito para se ler de relance. A resposta não é mostrar menos frascos — é não
-mostrar frascos. A pergunta «quanto foi em Novembro?» quer um número alinhado
-numa grelha, e essa grelha existe, dentro do banco, na aba do livro-razão.
-
-### As onze páginas, e onde foram parar
-
-Apagadas em Dezembro/2026, com o `AppShell`, o `wouter`, a rota `/financeiro` e
-o `NotFound`. O `App.tsx` é o lobby e mais nada.
-
-| Página antiga | Onde está no mundo |
-| --- | --- |
-| `Simulador`, `Fluxo` | banco · **Livro-razão** (mês a mês) |
-| `Panorama` | banco · **Livro-razão** (ano a ano, linha do tempo) |
-| `Cenarios` | banco · **Os caminhos** |
-| `Sensibilidade` | banco · **Aluguel vs empréstimo** |
-| `Mudanca` | banco · **Aluguel vs empréstimo** (o tecto do aluguel) |
-| `Estrategias` | banco · **O conselho** (as alavancas) |
-| `Compra`, `AlugarComprar`, `Emprestimo`, `Mestrados` | **O cartório** |
-| — | banco · **O conselho** (o assistente, que nunca teve página) |
-| — | mercado · **lançar um gasto** |
-| — | torre · **a lista de livros** |
-
-### A conferência antes de apagar, e o que ela apanhou
-
-A condição era conferir os números painel a painel contra a página que cada um
-substituía, porque **uma página apagada leva com ela a única forma de saber se
-o painel a copiou bem**. Valeu a pena: quatro defeitos que teriam ido para
-dentro sem nada falhar.
-
-| o que apanhou | porque importava |
-| --- | --- |
-| a taxa do empréstimo arredondada de 7,81% para 7,8% | é a secção cuja razão de existir é a diferença entre 7,45% anunciados e 7,81% cobrados; a uma casa decimal ela encolhe para um erro de arredondamento |
-| a parcela a dizer «R$1819,931» | um float cru a passar por dinheiro |
-| três colunas em falta em alugar contra comprar | uma delas era a **conclusão** («Compensa?») |
-| cinco preços em falta de sete na faixa da compra | a página mostrava os sete |
-
-Nenhum destes dava erro. O compilador estava contente, os testes passavam, e o
-painel mostrava um número errado com toda a confiança — o mesmo modo de falha
-que esta sessão apanhou na câmara, nas paredes do kit e nas alavancas.
-
-Também se confirmou uma diferença que **é por desenho**: com uma alavanca
-ligada o painel diverge da página, porque as alavancas passaram a mover o plano
-inteiro e a página antiga não as via. A conferência foi feita com elas
-desligadas, que é o controlo certo.
-
-## F3 · O mercado — os custos adicionais
-
-A barraca deixa de ser o financeiro e passa a ser **onde se simula o gasto do
-mês**: comprar no mercado lança uma despesa num mês do plano, e a estante do
-banco muda de forma à frente de quem comprou. O mecanismo já existe no motor —
-`addEntry(mês, rótulo, valor)` — e nunca teve forma no mundo.
-
-| # | Tarefa | Estado |
-| --- | --- | --- |
-| F3.1 | A barraca mantém-se, com toldo e balcão, como mercado | **feito** |
-| F3.2 | Painel do mercado: lançar uma despesa num mês, ver o efeito no mês apertado | **feito** |
-| F3.3 | Artigos com preço: cada um é uma despesa típica | **feito na loja de roupa** — seis peças, de 15 € a 180 € |
-| F3.4 | Comprar um artigo lança a despesa | **feito** — `addEntry(mês, rótulo, −preço)`, e o mês mais apertado muda à vista |
-| F3.6 | **A loja de roupa**: o mercado com outro inventário. Uma peça que não se compra não se veste | **feito** — três fechaduras: o selector, o `vestivel()` e o salto do `G` |
-| F3.5 | O frasco do mês afectado reage à vista, enquanto se compra | **morto com os frascos** (ver F2.2) |
-| F3.7 | Bancadas com mercadoria **no mundo**, sem abrir painel nenhum | falta |
-
-## F4 · A torre de Alexandria — a memória
-
-A biblioteca não é uma estante: é uma **torre**, o marco mais alto da vila, com
-o fogo no topo. É onde a lista de livros vive, e é a cara da memória vetorial
-que já existe na API.
-
-| # | Tarefa | Estado |
-| --- | --- | --- |
-| F4.1 | A torre: escalonada, varanda no degrau, farol no topo | **feito** — 7,8 de altura contra 3–4 das casas |
-| F4.2 | Painel da torre: a lista de livros, com estado de leitura e notas | **feito** (local; migra para a API) — com busca, agrupada por estado, a gravar quando se pára de escrever e a confirmar antes de apagar uma nota |
-| F4.6 | O **calendário de leitura de 2027** na torre: 34 títulos por mês, com a carga de cada um e as três regras de ritmo | **feito** — vista «ano», `+ estante` por título e «pôr o mês todo» |
-| F4.3 | Ligar à memória real: ingestão de documento, pedaços, embeddings | falta — a API já corre contra uma base real (`pnpm db:dev`) e já foi exercida por `curl`: registar, entrar, criar e listar. Falta o Ollama para os vetores |
-| F4.4 | Procurar e ver **o que a pergunta alcançou** — a recuperação híbrida com cara | falta |
-| F4.5 | Os andares da torre mostram as áreas; os livros ocupam-nos | **meio feito** — os livros ocupam a varanda, três anéis por estado de leitura (`client/src/modules/lobby/livros-na-torre.ts`). As **áreas** faltam: um livro ainda não tem assunto, e sem campo não há andar que o mostre. |
-
-## F5 · O quadro de fios — o grafo
-
-| # | Tarefa | Estado |
-| --- | --- | --- |
-| F5.1 | O lugar: um quadro com pregos e fios, entidades e relações | falta |
-| F5.2 | As cadeias (`chains.ts`) desenhadas como fios, com a força na espessura | falta |
-| F5.3 | Criar uma relação arrastando um fio de um prego para outro | falta |
-
-## F10 · A casa, a roupa e a semana — Dezembro/2026
-
-Pedido em Dezembro, e lido à letra como o que já era: a casa são os **custos
-fixos** que o motor já modela, e a loja é o **mercado** com outro inventário.
-A regra que governa os três:
-
-> **Nada se veste, compra ou entra sem deixar rasto no plano. Se não custa
-> nada, não vai para o mundo.**
-
-| # | Tarefa | Estado |
-| --- | --- | --- |
-| F10.1 | **A casa** na vila, com cerca, lanterna, árvore e banco | **feito** |
-| F10.2 | Painel da casa: `rent2026`, `rentGrowth`, `variableCosts`, `costGrowth`, com os cinco anos somados ao lado | **feito** |
-| F10.3 | **A loja de roupa** | **feito** — ver F3.6 |
-| F10.4 | **O guarda-roupa da semana** — a única peça que pediu motor novo, porque o financeiro é mensal | **feito** — semana ISO, e o que falta medido em variedade e em repetições |
-| F10.5 | A loja com peças **novas** além das seis que existem | depende de arte nova |
-
-## F11 · A sombra — o segundo cérebro com cara
-
-O plano inteiro está em `docs/atlas/sombra.md`. A regra que a salva de virar
-mascote, e que vale a pena repetir aqui:
-
-> **A sombra nunca diz nada que não possa citar.**
-
-| # | O que entrega | Estado |
-| --- | --- | --- |
-| S1 | Existe e segue a personagem. Não fala | **feito** |
-| S2 | Fala do **plano**: o mês negativo, o aperto, um gasto lançado, as alavancas | **feito**, sem modelo nenhum |
-| S3 | Fala dos **livros**: o atraso, o que o mês pede, o que vem a seguir | **feito** |
-| S4 | Fala com o **modelo**, pelo `explain`, e só o que passa no verificador | F6.7 (Ollama a correr) |
-| S5 | **Monitoriza**: verifica sozinha e só interrompe quando algo mudou de estado | **feito** — a assinatura dos números, guardada |
-
-**A S2 provou a ideia, que era o que ela tinha para fazer.** Hoje, a correr:
-«O saldo fica negativo em Jan 2027: −1.804,60 €», com a fonte colada e sem
-um modelo pelo meio. Se uma sombra de molde com factos reais já é útil, o
-resto é melhoria; se não fosse, nenhum LLM a salvava.
-
-## F6 · A inteligência — o segundo cérebro · **a maior lacuna**
-
-Isto é o que falta para o ATLAS ser o ATLAS, e não estava na lista anterior.
-Hoje o sistema calcula; não interpreta nem explica. O ciclo desenhado na
-arquitetura é **interpretar → recuperar → calcular → explicar**, e só o terceiro
-passo está ligado.
-
-| # | Tarefa | Depende de |
-| --- | --- | --- |
-| F6.1 | **Dar um chamador ao `complete`** | **feito** — `POST /intelligence/explain` |
-| F6.2 | **Explicar** com a regra do ADR-006 | **feito** — e a regra é **verificada**: todo o número da resposta tem de ser um dos dados, e arredondar conta como inventar |
-| F6.2b | Ligar o botão «o banco explica» no painel do banco | F6.1 (a Dívida 1 caiu) |
-| F6.3 | **O ciclo completo** num endpoint: pergunta → interpretar → recuperar (vetores + grafo + registos) → calcular → explicar | F6.1, F6.2 (a Dívida 1 caiu) |
-| F6.4 | **Extração de factos**: uma nota escrita à mão vira entidades e relações no grafo, com confirmação antes de gravar | F6.1 |
-| F6.5 | **O conselheiro no mundo**: perguntar de dentro do banco «consigo mudar em Fevereiro?» e ter resposta com os números por trás | F6.3 |
-| F6.9 | **O verificador fora do `explain`**: a regra «todo o número tem de ser um dos dados» aplicada a quem não é modelo nenhum | **feito** — a sombra passa por ele cada frase de molde, e já apanhou um caso a sério (os números dentro dos nomes das alavancas) |
-| F6.6 | Registo de cada chamada ao modelo: pergunta, contexto recuperado, resposta — auditável, porque uma resposta sem rasto não se pode contestar | F6.1 |
-| F6.7 | Ollama a correr de facto, com um modelo escolhido e fixado | — |
-| F6.8 | Reindexar a memória quando o modelo de embeddings mudar | falta (a Dívida 1 caiu) |
-
-## F7 · A personagem
-
-| # | Tarefa | Estado |
-| --- | --- | --- |
-| F7.1 | A personagem no mundo | **feito, e refeita três vezes** — deixou de ser o modelo 3D do Kenney e passou a ser **ele**, em píxeis. A segunda vez foi pela cara: a cabeça a dez píxeis com o cabelo só por cima deixava uma laje de pele onde nenhum rosto cabia. A terceira foi por fora: o desenho em código chega para a repetição e não chega para o estilo, e a folha que ele veste hoje veio de um gerador e entrou pelo `scripts/folha_gerada.py` — 40 píxeis por quadro, 32 cores, as quatro direcções alinhadas pela cabeça. O Aseprite continua a desenhar os outros cinco visuais, e por isso o guarda-roupa tem duas mãos ao mesmo tempo |
-| F7.2 | **Editor de personagem** | **feito** — o guarda-roupa: seis visuais (cabelo, chapéu, cor do fato), troca ao vivo, guardada |
-| F7.3 | A escolha persiste e entra na composição do sprite por camadas | **feito por outra via** — cada visual é uma folha inteira exportada do Aseprite, não camadas compostas em tempo de execução |
-| F7.4 | Animação de passo | **feito** — quatro fotogramas por direcção, da folha |
-| F7.11 | **A sombra, a criatura**: 24×24, halo, corpo e olhos, farrapos irregulares para a silhueta nunca ser um rectângulo; as oito linhas de direcção iguais de propósito | **feito** |
-| F7.5 | A arte final, depois de os lugares terem forma | F2–F5 |
-| F7.6 | **Kit 3D CC0 para os edifícios** em vez de geometria à mão | **feito** — Kenney «Fantasy Town Kit», CC0 1.0, 167 modelos GLB |
-| F7.7 | *See-through* no que fica entre a câmara e a personagem: a 42° os telhados tapam quem anda | **feito, e já estava** — vem da referência (`see-through.js`, ADR 027) e cobre a nossa vila porque o `seeThrough(lobbyRoot)` corre dentro do `prepareTown`, depois de a vila entrar. Verificado no mundo: de pé a sul da torre, o telhado vermelho abre um círculo pontilhado à volta dele. A moldura fica de fora de propósito — está para lá da vila e nunca se mete entre a câmara e ninguém |
-| F7.8 | O **chão** deixa de ser o atlas 2D | **feito** — malha com cor por vértice, tirada da paleta do próprio kit |
-| F7.10 | Os **candeeiros** ainda são feitos à mão; o kit tem `lantern.glb` | F7.6 |
-| F7.9 | Telhados montados peça a peça (`roof-gable`, `roof-corner`) em vez de um bico escalado | F7.6 |
-
-## F8 · A porta — MCP
-
-| # | Tarefa | Depende de |
-| --- | --- | --- |
-| F8.1 | Servidor MCP: a porta por onde uma interface externa fala com o segundo cérebro | — |
-| F8.2 | Ferramentas expostas: recuperar, simular, registar um evento | F8.1 |
-
-## F9 · Os outros domínios da vida
-
-O ATLAS existe para ligar domínios. Com um só, a pergunta que o justifica — *«o
-livro que li em março levou a quê?»* — não tem resposta possível, porque não há
-nada do outro lado da seta.
-
-| # | Domínio | O que precisa |
-| --- | --- | --- |
-| F9.1 | **Leitura** | já começa na F4; ligar livro → ideia → decisão |
-| F9.2 | **Saúde e treino** | tabelas, motor, lugar no mundo |
-| F9.3 | **Carreira e estudo** | o mestrado já está no financeiro; falta o lado não-monetário |
-| F9.4 | **Projetos** | o que está em curso, o que travou, porquê |
-| F9.5 | Cada um segue o «como nasce um domínio» da arquitetura: spec, OpenAPI, Red provado, migração, serviço, motor puro, lugar | — |
+The phases below are ordered by how much they close that gap.
 
 ---
 
-## Dívida declarada
+## F0 · Foundations — **done**
 
-| # | Dívida | Porquê está parada |
+| Piece | Status |
+| --- | --- |
+| Pure finance engine (66 months, strategies, scenarios, wizard, surface) | done, 99 tests against the original spreadsheet |
+| Graph path composition (`shared/graph/chains.ts`) | done |
+| Fold of the event log → plan state, and the reverse | done |
+| Document chunking and hybrid recall (pure engines) | done |
+| API: auth with opaque Bearer sessions, events, entities, plan, memory | written; **never exercised against Postgres** (see Debt) |
+| Model boundary: `LanguageModel` interface + Ollama adapter | the interface and `embed` wired; `complete` **has no caller** |
+| Valid OpenAPI 3.1, 0.7.0 | done |
+| Art production chain (headless Aseprite + PixelLab, palette enforced) | done |
+
+## F1 · The world — **done, and it is a sketch**
+
+| Piece | Status |
+| --- | --- |
+| Ground, light, shadows, rain, dust, lamps | done |
+| A character that walks (WASD, click, run), collision with subdivision, a camera that follows and zooms | done |
+| The village: houses with volume, big roofs, trees, fence | done |
+| The lobby is the application: it takes `/`, full screen, no header | done |
+| Hotspots: approach, `E`, panel, `Esc` | done |
+| The `lofi-lobby` copy becomes the front door (`/`); the old application stays at `/antigo.html` | done |
+| The five places open real panels, in a frame over the world (`/painel.html?lugar=…`) | done |
+| The world's interface in Portuguese | done |
+| The multiplayer connection switched off behind `MULTIJOGADOR` — it was 126 WebSocket failures against a room that isn't ours | done |
+
+## F2 · The bank — finance as a place
+
+The **medieval bank** replaces the stall as the place for financial control.
+Stone, portico, arcade, vault — a place where money is kept reads as a place
+where money is kept, and that does half the job a merchant sprite did badly.
+
+| # | Task | Status |
 | --- | --- | --- |
-| 1 | ~~**Correr o gate de integração**~~ | **paga a 8/Dez/2026.** As seis suites correram inteiras — 102 testes, verdes — num PostgreSQL em WebAssembly (`pnpm test:integration:pglite`), em memória, sem Docker, sem rede e sem privilégios. A guarda do `test-target.ts` não foi tocada: o porto 55432 e o nome da base valem para os dois caminhos. A primeira corrida encontrou três defeitos reais — conflitos a sair como 500, uma cadeia cortada a dizer que tinha acabado, e zero pedaços em todos os documentos — e está tudo em `api/docs/testing.md` |
-| 2 | Migrar o plano de `localStorage` para a API | já não está parada: a 1 caiu |
-| 3 | Migrar a lista de livros de `localStorage` para a API | já não está parada: a 1 caiu |
-| 4 | A sombra da figura lê-se mal junto a um candeeiro | decisão conjunta com a arte |
+| F2.1 | The building: stone, portico over columns, arcade, slate roof | **done** |
+| F2.2 | The 66-month shelf | **dead** — tried twice, refused on the third. See the note below |
+| F2.3 | The ledger: `E` opens the 66 months, readable | **done**, and now on a book page instead of a dark modal |
+| F2.4 | The decision wizard inside the bank | done |
+| F2.5 | Edit a month and pin the statement balance **from inside the world** | missing |
+| F2.8 | **The bank looking like a bank** | **done with what there was** — podium, staircase, colonnade, light through the door, lamps. No new packages |
+| F2.9 | Chests, vault and scales **inside** the portico — what is missing to say "treasury" and not just "civic building". They come from Kenney's *Survival Kit* or *Pirate Kit*, both CC0 | download one of the two |
+| F2.6 | Looking at a jar and having the number spoken — precision without a grid | **dead with the jars** (F2.2) |
+| F2.7 | The **scenarios** as part of the bank | **done** — "The paths" tab, 18 endings ordered by money, with the cost of choosing each |
+| F2.10 | The **sensitivity surface** as part of the bank | **done** — break-even line first, grid after |
 
-**A dívida 1 era a mais pesada e deixou de existir.** Ficou por aqui o que ela
-ensinou: esteve parada semanas à espera de uma máquina, e a frase que a fechava
-era «quando o Docker voltar». Esperar por uma máquina não é um plano. Quando o
-caminho sem Docker foi escrito, a primeira corrida devolveu três defeitos que
-estavam no código desde o dia em que foi escrito — a prova de que *tipado e
-revisto* não é *executado*.
+### Note on the 66-month shelf (F2.2) — dead
 
-As dívidas 2 e 3 dependiam desta e já não estão bloqueadas.
+Built twice, removed twice, and **refused on the third by the project's author, in
+December 2026**, when it was proposed again:
+
+> "jars?? it's a really bad idea .. let us walk into the bank .. see the
+> finances"
+
+The decision is not about the execution — it is about the idea. What it says,
+and what the two attempts hadn't understood: **the façade is not where the
+numbers live. The façade says there is a bank there; you go in to see them.** One
+jar per month is a bar chart disguised as an object, and a bar chart inside a
+game is the finance app peeking through — which is what the lobby exists to
+avoid.
+
+In December 2026 the shelf math (`jarSlot`, `jarX`, `jarY`, `jarZ`, `JAR_ROWS`,
+`JAR_COLS`) left `village.ts`. It was exported, documented and **had never been
+called by anyone**: dead code describing a living idea, which looks like a piece
+waiting to be wired instead of a decision made. A tombstone stayed there
+explaining why, so there won't be a fourth attempt.
+
+What stays in its place: the prompt at each place's door stopped being a noun —
+"E The bank" — and became what you do there, "E enter the bank". It was the only
+group of prompts in the village that didn't say a verb, and they were precisely
+the five that open the application.
+
+What follows below is the record of the two attempts, kept because it explains
+*why* the third was refused.
+
+**First version:** the *jar's height* was the balance. It seems obvious and isn't
+— 66 cylinders of different heights don't read as jars, they read as bars. A bar
+chart inside a game is the finance app peeking through again, which is precisely
+what the lobby exists to avoid.
+
+**Second version:** all jars the same, varying the filling. The metaphor was
+right — a half-full jar of coins — and it still didn't work: twelve columns by six
+rows of small objects read as a texture, not as 66 things, and the lit grid
+covered the whole bank.
+
+**The diagnosis worth more than both:** the project's author, who knew what it
+was about, asked "what are those yellow things?". When the person the thing was
+designed for doesn't recognize it, the idea isn't working — and that is better
+data than any opinion on whether it looks pretty.
+
+**What was left unsolved, and is no longer solved here:** 66 of anything is a lot
+to read at a glance. The answer is not to show fewer jars — it is to not show
+jars. The question "how much was it in November?" wants a number aligned in a
+grid, and that grid exists, inside the bank, in the ledger tab.
+
+### The eleven pages, and where they went
+
+Deleted in December 2026, along with the `AppShell`, `wouter`, the `/financeiro`
+route and `NotFound`. `App.tsx` is the lobby and nothing else.
+
+| Old page | Where it is in the world |
+| --- | --- |
+| `Simulador`, `Fluxo` | bank · **Ledger** (month by month) |
+| `Panorama` | bank · **Ledger** (year by year, timeline) |
+| `Cenarios` | bank · **The paths** |
+| `Sensibilidade` | bank · **Rent vs loan** |
+| `Mudanca` | bank · **Rent vs loan** (the rent ceiling) |
+| `Estrategias` | bank · **The council** (the levers) |
+| `Compra`, `AlugarComprar`, `Emprestimo`, `Mestrados` | **The registry office** |
+| — | bank · **The council** (the wizard, which never had a page) |
+| — | market · **log an expense** |
+| — | tower · **the book list** |
+
+### The check before deleting, and what it caught
+
+The condition was to check the numbers panel by panel against the page each one
+replaced, because **a deleted page takes with it the only way to know whether the
+panel copied it right**. It was worth it: four defects that would have gone in
+without anything failing.
+
+| what it caught | why it mattered |
+| --- | --- |
+| the loan rate rounded from 7.81% to 7.8% | it is the section whose reason for existing is the difference between the 7.45% advertised and the 7.81% charged; at one decimal place it shrinks to a rounding error |
+| the installment reading "R$1819,931" | a raw float passing as money |
+| three columns missing in rent versus buy | one of them was the **conclusion** ("Worth it?") |
+| five prices missing out of seven in the purchase range | the page showed all seven |
+
+None of these raised an error. The compiler was happy, the tests passed, and the
+panel showed a wrong number with full confidence — the same failure mode this
+session caught in the camera, in the kit's walls and in the levers.
+
+A difference that **is by design** was also confirmed: with a lever switched on,
+the panel diverges from the page, because the levers came to move the whole plan
+and the old page didn't see them. The check was done with them switched off,
+which is the right control.
+
+## F3 · The market — the additional costs
+
+The stall stops being finance and becomes **where the month's spending is
+simulated**: buying at the market logs an expense in a month of the plan, and the
+bank's shelf changes shape in front of whoever bought. The mechanism already
+exists in the engine — `addEntry(month, label, value)` — and never had a shape in
+the world.
+
+| # | Task | Status |
+| --- | --- | --- |
+| F3.1 | The stall stays, with awning and counter, as a market | **done** |
+| F3.2 | Market panel: log an expense in a month, see the effect on the tight month | **done** |
+| F3.3 | Items with prices: each is a typical expense | **done in the clothing shop** — six pieces, from €15 to €180 |
+| F3.4 | Buying an item logs the expense | **done** — `addEntry(month, label, −price)`, and the tightest month changes in view |
+| F3.6 | **The clothing shop**: the market with another inventory. A piece that isn't bought isn't worn | **done** — three locks: the selector, `vestivel()` and the `G` jump |
+| F3.5 | The affected month's jar reacts in view while buying | **dead with the jars** (see F2.2) |
+| F3.7 | Stands with goods **in the world**, without opening any panel | missing |
+
+## F4 · The tower of Alexandria — memory
+
+The library is not a bookcase: it is a **tower**, the tallest landmark in the
+village, with the fire at the top. It is where the book list lives, and it is the
+face of the vector memory that already exists in the API.
+
+| # | Task | Status |
+| --- | --- | --- |
+| F4.1 | The tower: stepped, balcony on the step, lighthouse at the top | **done** — 7.8 tall against 3–4 for the houses |
+| F4.2 | Tower panel: the book list, with reading status and notes | **done** (local; migrates to the API) — with search, grouped by status, saving when you stop typing and confirming before deleting a note |
+| F4.6 | The **2027 reading calendar** in the tower: 34 titles by month, with each one's load and the three pace rules | **done** — "year" view, `+ shelf` per title and "add the whole month" |
+| F4.3 | Connect to real memory: document ingestion, chunks, embeddings | missing — the API already runs against a real database (`pnpm db:dev`) and has been exercised with `curl`: register, sign in, create and list. Ollama is missing for the vectors |
+| F4.4 | Search and see **what the question reached** — hybrid recall with a face | missing |
+| F4.5 | The tower's floors show the areas; the books fill them | **half done** — the books fill the balcony, three rings by reading status (`client/src/modules/lobby/livros-na-torre.ts`). The **areas** are missing: a book has no subject yet, and without a field there is no floor to show it. |
+
+## F5 · The string board — the graph
+
+| # | Task | Status |
+| --- | --- | --- |
+| F5.1 | The place: a board with pins and strings, entities and relations | missing |
+| F5.2 | The chains (`chains.ts`) drawn as strings, with strength as thickness | missing |
+| F5.3 | Creating a relation by dragging a string from one pin to another | missing |
+
+## F10 · The house, the clothes and the week — December 2026
+
+Asked for in December, and read literally as what it already was: the house is
+the **fixed costs** the engine already models, and the shop is the **market**
+with another inventory. The rule that governs all three:
+
+> **Nothing is worn, bought or entered without leaving a trace in the plan. If it
+> costs nothing, it doesn't go into the world.**
+
+| # | Task | Status |
+| --- | --- | --- |
+| F10.1 | **The house** in the village, with fence, lantern, tree and bench | **done** |
+| F10.2 | House panel: `rent2026`, `rentGrowth`, `variableCosts`, `costGrowth`, with the five years summed beside them | **done** |
+| F10.3 | **The clothing shop** | **done** — see F3.6 |
+| F10.4 | **The weekly wardrobe** — the only piece that needed a new engine, because finance is monthly | **done** — ISO week, and what is missing measured in variety and in repeats |
+| F10.5 | The shop with **new** pieces beyond the six that exist | depends on new art |
+
+## F11 · The shadow — the second brain with a face
+
+The whole plan is in `docs/atlas/sombra.md`. The rule that saves it from becoming
+a mascot, worth repeating here:
+
+> **The shadow never says anything it can't cite.**
+
+| # | What it delivers | Status |
+| --- | --- | --- |
+| S1 | Exists and follows the character. Doesn't speak | **done** |
+| S2 | Talks about the **plan**: the negative month, the squeeze, an expense logged, the levers | **done**, with no model at all |
+| S3 | Talks about the **books**: being behind, what the month asks for, what comes next | **done** |
+| S4 | Talks with the **model**, through `explain`, and only what passes the verifier | F6.7 (Ollama running) |
+| S5 | **Monitors**: checks on its own and only interrupts when something changed state | **done** — the numbers' signature, stored |
+
+**S2 proved the idea, which was what it had to do.** Today, running: "The balance
+goes negative in Jan 2027: −€1,804.60", with the source attached and no model in
+between. If a template shadow with real facts is already useful, the rest is
+improvement; if it weren't, no LLM would save it.
+
+## F6 · Intelligence — the second brain · **the biggest gap**
+
+This is what is missing for ATLAS to be ATLAS, and it wasn't on the previous
+list. Today the system computes; it neither interprets nor explains. The cycle
+drawn in the architecture is **interpret → retrieve → compute → explain**, and
+only the third step is wired.
+
+| # | Task | Depends on |
+| --- | --- | --- |
+| F6.1 | **Give `complete` a caller** | **done** — `POST /intelligence/explain` |
+| F6.2 | **Explain** under the ADR-006 rule | **done** — and the rule is **verified**: every number in the answer has to be one of the data given, and rounding counts as inventing |
+| F6.2b | Wire the "the bank explains" button in the bank panel | F6.1 (Debt 1 is cleared) |
+| F6.3 | **The full cycle** in one endpoint: question → interpret → retrieve (vectors + graph + records) → compute → explain | F6.1, F6.2 (Debt 1 is cleared) |
+| F6.4 | **Fact extraction**: a handwritten note becomes entities and relations in the graph, with confirmation before saving | F6.1 |
+| F6.5 | **The advisor in the world**: asking from inside the bank "can I move in February?" and getting an answer with the numbers behind it | F6.3 |
+| F6.9 | **The verifier outside `explain`**: the rule "every number has to be one of the data" applied to something that is no model at all | **done** — the shadow runs every template sentence through it, and it already caught a real case (the numbers inside the levers' names) |
+| F6.6 | A record of each model call: question, retrieved context, answer — auditable, because an answer with no trail can't be disputed | F6.1 |
+| F6.7 | Ollama actually running, with a chosen and pinned model | — |
+| F6.8 | Reindex memory when the embedding model changes | missing (Debt 1 is cleared) |
+
+## F7 · The character
+
+| # | Task | Status |
+| --- | --- | --- |
+| F7.1 | The character in the world | **done, and redone three times** — it stopped being the Kenney 3D model and became **him**, in pixels. The second time was for the face: the head at ten pixels with the hair only on top left a slab of skin where no face fit. The third was from outside: drawing in code is enough for repetition and not enough for style, and the sheet he wears today came from a generator and came in through `scripts/folha_gerada.py` — 40 pixels per frame, 32 colors, the four directions aligned by the head. Aseprite still draws the other five looks, and that is why the wardrobe has two hands at once |
+| F7.2 | **Character editor** | **done** — the wardrobe: six looks (hair, hat, outfit color), live switching, saved |
+| F7.3 | The choice persists and goes into the layered sprite composition | **done another way** — each look is a whole sheet exported from Aseprite, not layers composed at runtime |
+| F7.4 | Walk animation | **done** — four frames per direction, from the sheet |
+| F7.11 | **The shadow, the creature**: 24×24, halo, body and eyes, ragged wisps so the silhouette is never a rectangle; the eight direction rows identical on purpose | **done** |
+| F7.5 | The final art, after the places have a shape | F2–F5 |
+| F7.6 | **CC0 3D kit for the buildings** instead of hand-made geometry | **done** — Kenney "Fantasy Town Kit", CC0 1.0, 167 GLB models |
+| F7.7 | *See-through* for whatever sits between the camera and the character: at 42° the roofs hide whoever walks | **done, and it already was** — it comes from the reference (`see-through.js`, ADR 027) and covers our village because `seeThrough(lobbyRoot)` runs inside `prepareTown`, after the village is in. Checked in the world: standing south of the tower, the red roof opens a dotted circle around him. The frame is left out on purpose — it is beyond the village and never comes between the camera and anyone |
+| F7.8 | The **ground** stops being the 2D atlas | **done** — a mesh with per-vertex color, taken from the kit's own palette |
+| F7.10 | The **lamps** are still hand-made; the kit has `lantern.glb` | F7.6 |
+| F7.9 | Roofs assembled piece by piece (`roof-gable`, `roof-corner`) instead of a scaled peak | F7.6 |
+
+## F8 · The door — MCP
+
+| # | Task | Depends on |
+| --- | --- | --- |
+| F8.1 | MCP server: the door through which an external interface talks to the second brain | — |
+| F8.2 | Exposed tools: retrieve, simulate, record an event | F8.1 |
+
+## F9 · The other domains of life
+
+ATLAS exists to link domains. With only one, the question that justifies it —
+*"the book I read in March led to what?"* — has no possible answer, because there
+is nothing at the other end of the arrow.
+
+| # | Domain | What it needs |
+| --- | --- | --- |
+| F9.1 | **Reading** | already starts in F4; link book → idea → decision |
+| F9.2 | **Health and training** | tables, engine, place in the world |
+| F9.3 | **Career and study** | the master's degree is already in finance; the non-monetary side is missing |
+| F9.4 | **Projects** | what is in progress, what stalled, why |
+| F9.5 | Each one follows the architecture's "how a domain is born": spec, OpenAPI, Red proven, migration, service, pure engine, place | — |
 
 ---
 
-## A ordem que eu recomendo
+## Declared debt
 
-Reescrita em Dezembro/2026, depois de três das quatro linhas anteriores
-ficarem feitas.
+| # | Debt | Why it is stalled |
+| --- | --- | --- |
+| 1 | ~~**Run the integration gate**~~ | **paid on 8 Dec 2026.** The six suites ran in full — 102 tests, green — on PostgreSQL in WebAssembly (`pnpm test:integration:pglite`), in memory, with no Docker, no network and no privileges. The `test-target.ts` guard was not touched: port 55432 and the database name hold for both paths. The first run found three real defects — conflicts coming out as 500, a truncated chain claiming it had ended, and zero chunks in every document — and it is all in `api/docs/testing.md` |
+| 2 | Migrate the plan from `localStorage` to the API | no longer stalled: 1 is cleared |
+| 3 | Migrate the book list from `localStorage` to the API | no longer stalled: 1 is cleared |
+| 4 | The figure's shadow reads badly next to a lamp | a joint decision with the art |
 
-1. **F6.7, e logo a seguir a S4** — pôr o Ollama a correr com um modelo
-   escolhido e fixado, e deixar a sombra falar com ele. É o único passo que
-   falta para o ciclo **interpretar → recuperar → calcular → explicar** estar
-   ligado de ponta a ponta, e a fechadura que o torna seguro já está posta e
-   testada: o verificador recusa qualquer frase com um número que não lhe foi
-   dado. É também independente do Docker.
-2. **F4.3–F4.4** — a memória com cara. A dívida 1 caiu, a API corre contra uma
-   base real com um comando, e é isto que estava atrás das duas: é o que dá o
-   outro lado da seta à pergunta que justifica o projeto. A ingestão precisa
-   do Ollama para os vetores; a lista de livros e as notas não precisam de
-   modelo nenhum e podem migrar já.
-3. **As dívidas 2 e 3** — o plano e a lista de livros a saírem do
-   `localStorage` para a API. Esperavam pelo gate e o gate já corre.
-4. **As três peças que faltam ao guarda-roupa** — a boina, a cartola e o
-   cabelo curto mudam a forma e não a cor, e por isso são as únicas que
-   sobraram da mão do Aseprite enquanto os três fatos já vêm da folha
-   gerada. Lado a lado na montra, vê-se.
+**Debt 1 was the heaviest and no longer exists.** What it taught stays here: it
+sat for weeks waiting for a machine, and the sentence that closed it was "when
+Docker comes back". Waiting for a machine is not a plan. When the Docker-free path
+was written, the first run returned three defects that had been in the code since
+the day it was written — proof that *typed and reviewed* is not *executed*.
+
+Debts 2 and 3 depended on this one and are no longer blocked.
+
+---
+
+## The order I recommend
+
+Rewritten in December 2026, after three of the four previous lines were done.
+
+1. **F6.7, and right after it S4** — get Ollama running with a chosen and pinned
+   model, and let the shadow talk to it. It is the only step missing for the
+   cycle **interpret → retrieve → compute → explain** to be wired end to end, and
+   the lock that makes it safe is already in place and tested: the verifier
+   refuses any sentence with a number it wasn't given. It is also independent of
+   Docker.
+2. **F4.3–F4.4** — memory with a face. Debt 1 is cleared, the API runs against a
+   real database with one command, and this is what was behind both: it gives the
+   other end of the arrow to the question that justifies the project. Ingestion
+   needs Ollama for the vectors; the book list and the notes need no model at all
+   and can migrate now.
+3. **Debts 2 and 3** — the plan and the book list leaving `localStorage` for the
+   API. They were waiting for the gate and the gate runs now.
+4. **The three pieces the wardrobe is missing** — the beret, the top hat and the
+   short hair change the shape and not the color, and that is why they are the
+   only ones left from Aseprite's hand while the three outfits already come from
+   the generated sheet. Side by side in the shop window, you can see it.

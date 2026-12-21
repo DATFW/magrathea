@@ -1,289 +1,282 @@
-# Decisões de arquitetura
+# Architecture decisions
 
-Cada decisão tem contexto, a decisão, a razão, o que custa e o que a faria ser
-revista. Nenhuma é irreversível; todas são caras de inverter tarde.
+Each decision has its context, the decision, the reason, what it costs, and what
+would make it be revisited. None is irreversible; all are expensive to reverse
+late.
 
-Quando o **brain dump**, o **PRD Final** e o protótipo divergem, a ordem de
-autoridade é: brain dump (é a intenção do autor) → norma Protel
-`scalable-node-rest` → protótipo. O PRD entra para o modelo de domínio e a
-visão de produto, não para infraestrutura.
-
----
-
-## ADR-001 · Monólito modular, não microserviços
-
-**Contexto.** O PRD pede «un enfoque de microservicios» com Kubernetes,
-serverless e gRPC. O brain dump diz o contrário: *«Não há necessidade de
-distribuir todos os componentes em microserviços.»* A norma Protel também:
-*«Do not split processes or databases without a real deployment, reliability,
-scaling or ownership need.»*
-
-**Decisão.** Uma aplicação. Módulos por domínio, com contratos explícitos.
-Um worker separado só quando existir trabalho assíncrono que precise de
-escalar ou parar à parte.
-
-**Porquê.** O ATLAS tem um utilizador. Microserviços não resolvem nenhum
-problema que exista aqui e criam três que não existem: consistência entre
-bases, latência de rede dentro de uma operação, e um pipeline de deploy por
-serviço. O custo é pago já; o benefício só chega com equipas separadas a
-trabalhar no mesmo sistema.
-
-**Custo.** Se um domínio precisar mesmo de escalar sozinho, a separação será
-feita depois. Fazê-la depois é possível — os módulos têm fronteiras. Juntar
-microserviços que não deviam ter sido separados é muito mais caro.
-
-**Revisitar quando.** Houver mais do que um programador a trabalhar em
-domínios diferentes em simultâneo, ou um domínio com um perfil de carga
-genuinamente distinto (inferência local pesada é o candidato óbvio).
+When the **brain dump**, the **Final PRD** and the prototype disagree, the order
+of authority is: brain dump (it is the author's intent) → the Protel
+`scalable-node-rest` standard → prototype. The PRD counts for the domain model
+and the product vision, not for infrastructure.
 
 ---
 
-## ADR-002 · Uma base de dados: PostgreSQL com pgvector
+## ADR-001 · Modular monolith, not microservices
 
-**Contexto.** O PRD lista Neo4j para grafo, PostgreSQL para relacional,
-MongoDB para documentos, Pinecone/Weaviate para vetores, Redis para cache e
-Kafka para eventos. Seis sistemas. O brain dump: *«O PostgreSQL pode ser a
-primeira base para representar essas relações. Não é necessário introduzir um
-banco de grafos independente no início.»*
+**Context.** The PRD asks for "a microservices approach" with Kubernetes,
+serverless and gRPC. The brain dump says the opposite: *"There is no need to
+spread every component across microservices."* So does the Protel standard:
+*"Do not split processes or databases without a real deployment, reliability,
+scaling or ownership need."*
 
-**Decisão.** PostgreSQL 16, com `pgvector` para embeddings. O grafo de
-conhecimento vive numa tabela de arestas. Documentos vivem em `jsonb` quando
-são mesmo sem forma, e em colunas quando têm forma. Sem Redis, sem Kafka, sem
-Mongo, sem Neo4j.
+**Decision.** One application. Modules per domain, with explicit contracts.
+A separate worker only when there is asynchronous work that needs to scale or
+stop on its own.
 
-**Porquê.** Seis bases de dados significam seis modelos de consistência, seis
-cópias de backup, seis formas de a informação ficar dessincronizada — e nenhum
-`JOIN` entre elas. A pergunta que define o ATLAS, *«como é que o livro que li
-se liga ao projeto que comecei e ao dinheiro que gastei?»*, é uma pergunta
-relacional. Numa única base é um `JOIN`. Em seis, é código de aplicação a
-reconciliar à mão aquilo que um índice fazia.
+**Why.** ATLAS has one user. Microservices solve no problem that exists here and
+create three that don't: consistency across databases, network latency inside a
+single operation, and one deploy pipeline per service. The cost is paid now; the
+benefit only arrives with separate teams working on the same system.
 
-O Postgres faz recursão (`WITH RECURSIVE`) para travessia de grafo, faz
-similaridade vetorial com `pgvector`, e faz documentos com `jsonb`. Para a
-escala de um utilizador, nenhum dos especialistas ganha o suficiente para
-pagar a sua própria existência.
+**Cost.** If a domain really needs to scale on its own, the split will be made
+later. Making it later is possible — the modules have boundaries. Merging
+microservices that should never have been split is much more expensive.
 
-**Custo.** Travessias de grafo muito profundas são mais verbosas do que em
-Cypher. Acima de alguns milhões de vetores, o `pgvector` fica atrás de um
-índice dedicado.
-
-**Revisitar quando.** Uma travessia de grafo real passar de ~5 saltos e ficar
-lenta com dados reais, ou a memória vetorial passar de ~1 milhão de chunks.
-Medir primeiro; nenhuma das duas condições está perto.
+**Revisit when.** More than one developer works on different domains at the same
+time, or a domain has a genuinely different load profile (heavy local inference
+is the obvious candidate).
 
 ---
 
-## ADR-003 · REST com OpenAPI 3.1, não tRPC
+## ADR-002 · One database: PostgreSQL with pgvector
 
-**Contexto.** O protótipo usa tRPC. A norma Protel fixa *«OpenAPI 3.1 is the
-versioned HTTP contract for this profile»* e valida toda a entrada com Zod.
+**Context.** The PRD lists Neo4j for the graph, PostgreSQL for relational data,
+MongoDB for documents, Pinecone/Weaviate for vectors, Redis for cache and Kafka
+for events. Six systems. The brain dump: *"PostgreSQL can be the first database
+to represent these relationships. There is no need to introduce a separate graph
+database at the start."*
 
-**Decisão.** REST sob `/api/v1`, com `docs/openapi.yaml` como contrato
-versionado. O tRPC sai.
+**Decision.** PostgreSQL 16, with `pgvector` for embeddings. The knowledge graph
+lives in an edges table. Documents live in `jsonb` when they truly have no shape,
+and in columns when they do. No Redis, no Kafka, no Mongo, no Neo4j.
 
-**Porquê.** O tRPC dá tipos end-to-end sem escrever contrato — enquanto o
-cliente for TypeScript e viver no mesmo repositório. O ATLAS não vai ficar
-assim: o brain dump prevê agentes em Python com LangChain, integração MCP, e o
-PRD prevê mobile. Um contrato que só existe como tipos TypeScript não é
-legível por nenhum deles.
+**Why.** Six databases mean six consistency models, six backups, six ways for
+information to drift out of sync — and no `JOIN` between them. The question that
+defines ATLAS, *"how does the book I read connect to the project I started and
+the money I spent?"*, is a relational question. In one database it is a `JOIN`.
+In six, it is application code reconciling by hand what an index used to do.
 
-Há uma perda real: com REST escrevem-se os tipos duas vezes, no schema Zod e no
-OpenAPI. Vale a pena porque o contrato passa a ser um artefacto que se lê, se
-versiona e se valida em CI — e porque um cliente que não seja TypeScript deixa
-de ser um problema.
+Postgres does recursion (`WITH RECURSIVE`) for graph traversal, vector similarity
+with `pgvector`, and documents with `jsonb`. At the scale of one user, none of
+the specialists gains enough to pay for its own existence.
 
-**Custo.** Mais código por endpoint. Risco de o OpenAPI divergir do Zod, que se
-mitiga validando o contrato no mesmo passo dos testes.
+**Cost.** Very deep graph traversals are more verbose than in Cypher. Above a few
+million vectors, `pgvector` falls behind a dedicated index.
 
-**Revisitar quando.** Nunca, provavelmente. Se o OpenAPI começar a divergir
-muito, gerar um a partir dos schemas Zod em vez de voltar ao tRPC.
-
----
-
-## ADR-004 · Sessões Bearer opacas, não JWT
-
-**Contexto.** O protótipo emite JWT com validade de 7 dias. A norma Protel:
-*«Default for new native credential auth is opaque Bearer sessions with DB
-validation, rotation and bcrypt passwords.»*
-
-**Decisão.** Token opaco, guardado em `sessions` com hash, validado na base a
-cada pedido, rodado na renovação. Palavras-passe com bcrypt.
-
-**Porquê.** Um JWT não se revoga. Se o token vazar, é válido até expirar — sete
-dias, no protótipo — e não há nada a fazer senão rodar o segredo e terminar
-todas as sessões de toda a gente. Para um sistema que guarda finanças,
-conversas, documentos e a memória pessoal de alguém, uma janela de sete dias
-sem revogação não é um compromisso aceitável.
-
-A vantagem do JWT é não ir à base de dados. Num sistema com um utilizador, essa
-leitura é um índice único — microssegundos. Está-se a comprar uma otimização
-que não é precisa com uma propriedade de segurança que é.
-
-**Custo.** Uma leitura por pedido autenticado.
-
-**Revisitar quando.** Houver serviços a validar tokens sem acesso à base. Mesmo
-aí, a resposta é provavelmente um token de curta duração ao lado da sessão, não
-em vez dela.
+**Revisit when.** A real graph traversal goes beyond ~5 hops and gets slow with
+real data, or vector memory goes beyond ~1 million chunks. Measure first; neither
+condition is close.
 
 ---
 
-## ADR-005 · Tabelas por domínio, não um objeto genérico
+## ADR-003 · REST with OpenAPI 3.1, not tRPC
 
-**Contexto.** O protótipo tem uma tabela `intelligent_objects` com um enum de
-19 tipos (`Book`, `Project`, `Person`, `Habit`, `Investment`, `Goal`, …), um
-`title`, um `description`, um `content` e um `metadata jsonb`. O PRD descreve o
-mesmo em prosa: «todo se representa como un objeto inteligente».
+**Context.** The prototype uses tRPC. The Protel standard sets *"OpenAPI 3.1 is
+the versioned HTTP contract for this profile"* and validates all input with Zod.
 
-**Decisão.** Um núcleo comum — identidade, dono, tipo, timestamps — mais uma
-tabela por domínio com as suas próprias colunas e as suas próprias
-*constraints*. O que é genuinamente sem forma fica em `jsonb`; o resto são
-colunas.
+**Decision.** REST under `/api/v1`, with `docs/openapi.yaml` as the versioned
+contract. tRPC goes.
 
-**Porquê.** A abstração é sedutora e a tabela única paga-se na primeira
-pergunta séria. Um `Investimento` tem valor, moeda e data de aquisição; um
-`Hábito` tem frequência e sequência; um `Livro` tem autor e número de páginas.
-Numa tabela só, nada disto pode ser `NOT NULL`, nada pode ter `CHECK`, nada
-pode ter chave estrangeira, e nenhum índice serve duas perguntas. A norma
-Protel é explícita: *«use DB constraints rather than application pre-checks
-alone»* — com 19 tipos numa tabela, não há uma única constraint que se possa
-escrever.
+**Why.** tRPC gives end-to-end types without writing a contract — as long as the
+client is TypeScript and lives in the same repository. ATLAS will not stay that
+way: the brain dump plans Python agents with LangChain and MCP integration, and
+the PRD plans mobile. A contract that only exists as TypeScript types is readable
+by none of them.
 
-E a pergunta que o ATLAS existe para responder — *«quanto gastei em livros
-este ano?»* — passa de um `SUM` sobre uma coluna tipada a um
-`(metadata->>'amount')::numeric` sobre linhas filtradas por um enum, sem índice
-útil e sem garantia de que o campo exista.
+There is a real loss: with REST the types are written twice, in the Zod schema
+and in OpenAPI. It is worth it because the contract becomes an artifact that is
+read, versioned and validated in CI — and because a client that isn't TypeScript
+stops being a problem.
 
-**O que se mantém da ideia.** O núcleo comum é real e é o que torna possível
-relacionar domínios: toda a entidade tem id, dono, tipo e histórico, e é por
-isso que uma aresta do grafo pode ligar um livro a um projeto sem saber o que
-são. O erro não é ter um núcleo — é não ter mais nada.
+**Cost.** More code per endpoint. Risk of OpenAPI drifting from Zod, mitigated by
+validating the contract in the same step as the tests.
 
-**Custo.** Mais migrações: cada domínio novo traz a sua tabela. É trabalho
-visível, ao contrário do custo da tabela única, que só aparece quando os dados
-já estão lá.
-
-**Revisitar quando.** Para campos realmente livres de um domínio específico,
-`jsonb` nessa tabela resolve. Não é motivo para voltar atrás.
+**Revisit when.** Probably never. If OpenAPI starts drifting a lot, generate it
+from the Zod schemas instead of going back to tRPC.
 
 ---
 
-## ADR-006 · Cálculo determinístico fora do LLM
+## ADR-004 · Opaque Bearer sessions, not JWT
 
-**Contexto.** Princípio 10 do brain dump: *«Independência do LLM: inteligência
-generativa não deve ser responsável por cálculos determinísticos.»* E,
-sobre o módulo financeiro: *«A inteligência não deve inventar dados
-financeiros.»*
+**Context.** The prototype issues JWTs valid for 7 days. The Protel standard:
+*"Default for new native credential auth is opaque Bearer sessions with DB
+validation, rotation and bcrypt passwords."*
 
-**Decisão.** Cada domínio tem um motor puro, em TypeScript, testado, sem rede e
-sem LLM. O LLM interpreta o pedido, escolhe o motor, passa parâmetros e explica
-o resultado. Nunca produz o número.
+**Decision.** An opaque token, stored hashed in `sessions`, validated against the
+database on every request, rotated on renewal. Passwords with bcrypt.
 
-**Porquê.** Já está provado neste repositório. O `shared/finance/` é exatamente
-isso: 99 testes que verificam a projeção contra a folha de cálculo original,
-célula a célula. Uma pergunta como *«e se o aluguel subir para €800?»* tem uma
-resposta certa, e ela sai de `runCashflow`, não de um modelo. O LLM traduz a
-pergunta para uma chamada e o resultado para uma frase.
+**Why.** A JWT cannot be revoked. If the token leaks, it is valid until it
+expires — seven days, in the prototype — and there is nothing to do but rotate
+the secret and end everyone's sessions. For a system that holds someone's
+finances, conversations, documents and personal memory, a seven-day window
+without revocation is not an acceptable compromise.
 
-Isto resolve ao mesmo tempo o custo de inferência, a reprodutibilidade — a
-mesma pergunta dá o mesmo número — e a auditabilidade: há um teste que prova
-que a conta está certa.
+The advantage of JWT is not going to the database. In a system with one user,
+that read is a unique index — microseconds. It would be buying an optimization
+that isn't needed with a security property that is.
 
-**Custo.** Cada domínio precisa do seu motor escrito à mão. É mais lento a
-arrancar do que mandar tudo para um modelo.
+**Cost.** One read per authenticated request.
 
-**Revisitar quando.** Nunca para números. Para texto, classificação e extração,
-o LLM é a ferramenta certa desde o primeiro dia.
+**Revisit when.** There are services validating tokens without access to the
+database. Even then, the answer is probably a short-lived token next to the
+session, not instead of it.
 
 ---
 
-## ADR-007 · Local-first, com a fronteira do modelo isolada
+## ADR-005 · Per-domain tables, not a generic object
 
-**Contexto.** Secção 9 do brain dump, as três fases: local gratuito → híbrido →
-dedicado. *«A arquitetura deve permitir trocar o motor de inteligência sem
-reescrever os módulos de negócio.»*
+**Context.** The prototype has an `intelligent_objects` table with an enum of 19
+types (`Book`, `Project`, `Person`, `Habit`, `Investment`, `Goal`, …), a
+`title`, a `description`, a `content` and a `metadata jsonb`. The PRD describes
+the same in prose: "everything is represented as an intelligent object".
 
-**Decisão.** Uma interface `LanguageModel` com duas operações — completar e
-gerar embeddings. Implementações: Ollama (local) e HTTP (API externa). Nenhum
-módulo de domínio importa um SDK de fornecedor. O router escolhe a
-implementação por tarefa.
+**Decision.** A common core — identity, owner, type, timestamps — plus one table
+per domain with its own columns and its own *constraints*. What is genuinely
+shapeless stays in `jsonb`; the rest are columns.
 
-**Porquê.** É a única parte do sistema cuja tecnologia vai mesmo mudar, e mais
-de uma vez. Isolá-la é uma das poucas abstrações que se paga antecipadamente.
+**Why.** The abstraction is seductive, and the single table is paid for at the
+first serious question. An `Investment` has a value, a currency and an
+acquisition date; a `Habit` has a frequency and a streak; a `Book` has an author
+and a page count. In one table, none of this can be `NOT NULL`, nothing can have
+a `CHECK`, nothing can have a foreign key, and no index serves two questions. The
+Protel standard is explicit: *"use DB constraints rather than application
+pre-checks alone"* — with 19 types in one table, there isn't a single constraint
+that can be written.
 
-Nota sobre dimensões de embedding: trocar de modelo de embeddings invalida
-todos os vetores guardados. A coluna fixa a dimensão, por isso a mudança é uma
-migração com reindexação, não uma troca de variável de ambiente. Registar o
-modelo que gerou cada vetor, desde a primeira linha.
+And the question ATLAS exists to answer — *"how much did I spend on books this
+year?"* — goes from a `SUM` over a typed column to
+`(metadata->>'amount')::numeric` over rows filtered by an enum, with no useful
+index and no guarantee the field exists.
 
-**Custo.** Uma camada de indireção que, ao início, tem uma única implementação.
+**What stays from the idea.** The common core is real, and it is what makes it
+possible to relate domains: every entity has an id, an owner, a type and a
+history, which is why a graph edge can link a book to a project without knowing
+what they are. The mistake is not having a core — it is having nothing else.
 
-**Revisitar quando.** Não revisitar. Mas resistir a alargar a interface: duas
-operações chegam, e cada operação nova é uma amarra nova ao fornecedor que a
-inspirou.
+**Cost.** More migrations: each new domain brings its table. It is visible work,
+unlike the cost of the single table, which only shows up when the data is already
+there.
+
+**Revisit when.** For truly free-form fields of a specific domain, `jsonb` in
+that table solves it. It is no reason to go back.
 
 ---
 
-## ADR-008 · Sem Git Flow e sem meta de cobertura
+## ADR-006 · Deterministic computation outside the LLM
 
-**Contexto.** O PRD prescreve Git Flow com cinco tipos de ramo e *«un mínimo
-del 80%»* de cobertura de testes.
+**Context.** Principle 10 of the brain dump: *"Independence from the LLM:
+generative intelligence must not be responsible for deterministic
+calculations."* And, about the finance module: *"The intelligence must not
+invent financial data."*
 
-**Decisão.** Ramo principal mais ramos de funcionalidade. Conventional Commits,
-isso sim. Sem meta numérica de cobertura: a norma é SDD → TDD com Red e Green
-provados.
+**Decision.** Each domain has a pure engine, in TypeScript, tested, with no
+network and no LLM. The LLM interprets the request, picks the engine, passes
+parameters and explains the result. It never produces the number.
 
-**Porquê.** Git Flow resolve lançamentos versionados com várias versões em
-produção ao mesmo tempo. Nada disso existe aqui. Cinco tipos de ramo para um
-programador é cerimónia sem função.
+**Why.** It is already proven in this repository. `shared/finance/` is exactly
+that: 99 tests that check the projection against the original spreadsheet, cell
+by cell. A question like *"what if the rent goes up to €800?"* has a right
+answer, and it comes out of `runCashflow`, not out of a model. The LLM translates
+the question into a call and the result into a sentence.
 
-A meta de cobertura é pior do que inútil: 80% é atingível escrevendo testes que
-chamam funções sem afirmar nada sobre o resultado, e esses testes passam a
-fazer parte do custo de manutenção sem nada em troca. O que a norma Protel pede
-é diferente e mais difícil de falsificar — provar que o teste falha pela razão
-certa antes de existir implementação. Um teste assim cobre menos linhas e
-apanha mais defeitos.
+This solves inference cost, reproducibility — the same question gives the same
+number — and auditability at once: there is a test that proves the arithmetic is
+right.
 
-**Custo.** Nenhuma métrica num painel. A qualidade dos testes passa a depender
-de revisão, não de um número.
+**Cost.** Each domain needs its engine written by hand. It is slower to get
+started than sending everything to a model.
 
-**Revisitar quando.** Houver equipa e for preciso detectar código novo sem
-teste nenhum. Mesmo aí, medir a cobertura **do diff**, não do total.
+**Revisit when.** Never for numbers. For text, classification and extraction, the
+LLM is the right tool from day one.
 
-## ADR-009 · O lobby é a interface, não um tema
+---
 
-**Decisão.** A interface do ATLAS é um espaço habitável em 2.5D — uma cena
-three.js com sprites como planos iluminados — e cada domínio é um lugar dentro
-dele. O cliente actual, com barra de navegação e onze páginas, é substituído.
-Referência: [lofi-lobby](https://github.com/YudiG12/lofi-lobby).
+## ADR-007 · Local-first, with the model boundary isolated
 
-Os painéis não desaparecem: são vidro sobre a cena, abertos num hotspot, como o
-mural e a horta da referência. «Tudo dentro do mundo» quer dizer **sem
-páginas**, não sem painéis.
+**Context.** Section 9 of the brain dump, the three phases: free and local →
+hybrid → dedicated. *"The architecture must allow swapping the intelligence
+engine without rewriting the business modules."*
 
-O detalhe está em [`lobby.md`](lobby.md).
+**Decision.** A `LanguageModel` interface with two operations — complete and
+generate embeddings. Implementations: Ollama (local) and HTTP (external API). No
+domain module imports a vendor SDK. The router picks the implementation per task.
 
-**Porquê.** O ATLAS existe para o contexto se acumular ao longo de anos, e isso
-só acontece se a pessoa voltar. Um painel de controlo não é um sítio onde se
-volta. A barra de navegação deste próprio projeto já provou o limite: com onze
-itens transbordou o contentor e o fluxo foi descrito pelo autor como
-«extremamente confuso e contra-intuitivo». Acrescentar a memória e o grafo como
-mais dois separadores repetia o erro com mais peças.
+**Why.** It is the only part of the system whose technology will really change,
+and more than once. Isolating it is one of the few abstractions that pays for
+itself up front.
 
-Um espaço escala de outra forma: um domínio novo é um lugar novo, e a pessoa
-aprende onde fica em vez de procurar numa lista.
+A note on embedding dimensions: switching embedding model invalidates every
+stored vector. The column fixes the dimension, so the change is a migration with
+reindexing, not an environment variable swap. Record the model that generated
+each vector, from the first row.
 
-**Custo.** É o custo mais alto deste projeto até agora, e vale a pena dizê-lo em
-números: onze páginas e a navegação deitadas fora, e uma interface inteira por
-escrever. Nada de `shared/` nem de `api/` é tocado — os ~250 testes dos motores
-e as cinco fatias da API sobrevivem intactas — mas o cliente recomeça.
+**Cost.** A layer of indirection that, at the start, has a single implementation.
 
-Há um custo menos óbvio: **um mundo 3D não mostra um número exacto bem.** Uma
-tabela de 66 meses com números alinhados é a forma certa de ler Novembro e é
-exactamente o que geometria não faz. A objecção foi levantada antes da decisão e
-a decisão foi tomada com ela à vista. A resposta está escrita em `lobby.md`: a
-prateleira mostra a forma, o mercador diz o número, o livro-razão tem a tabela.
-Se essa divisão não funcionar na prática, é aqui que se volta.
+**Revisit when.** Don't. But resist widening the interface: two operations are
+enough, and each new operation is a new tie to the vendor that inspired it.
 
-**Revisitar quando.** A L2 estiver de pé e for possível julgar com o espaço à
-frente em vez de no papel: se ler o plano de relance na prateleira não for
-melhor do que ler a tabela de hoje, o espaço está a custar sem pagar.
+---
+
+## ADR-008 · No Git Flow and no coverage target
+
+**Context.** The PRD prescribes Git Flow with five branch types and *"a minimum
+of 80%"* test coverage.
+
+**Decision.** A main branch plus feature branches. Conventional Commits, yes. No
+numeric coverage target: the standard is SDD → TDD with Red and Green proven.
+
+**Why.** Git Flow solves versioned releases with several versions in production
+at the same time. None of that exists here. Five branch types for one developer
+is ceremony with no function.
+
+The coverage target is worse than useless: 80% is reachable by writing tests that
+call functions without asserting anything about the result, and those tests
+become part of the maintenance cost with nothing in return. What the Protel
+standard asks for is different and harder to fake — proving that the test fails
+for the right reason before the implementation exists. A test like that covers
+fewer lines and catches more defects.
+
+**Cost.** No metric on a dashboard. Test quality depends on review, not on a
+number.
+
+**Revisit when.** There is a team and it becomes necessary to catch new code with
+no test at all. Even then, measure coverage **of the diff**, not of the total.
+
+## ADR-009 · The lobby is the interface, not a theme
+
+**Decision.** The ATLAS interface is a livable 2.5D space — a three.js scene with
+sprites as lit planes — and each domain is a place inside it. The current client,
+with a navigation bar and eleven pages, is replaced. Reference:
+[lofi-lobby](https://github.com/YudiG12/lofi-lobby).
+
+The panels don't disappear: they are glass over the scene, opened at a hotspot,
+like the reference's mural and vegetable garden. "Everything inside the world"
+means **no pages**, not no panels.
+
+The detail is in [`lobby.md`](lobby.md).
+
+**Why.** ATLAS exists so that context accumulates over years, and that only
+happens if the person comes back. A control panel is not a place one comes back
+to. This project's own navigation bar already proved the limit: with eleven items
+it overflowed its container, and the author described the flow as "extremely
+confusing and counter-intuitive". Adding memory and the graph as two more tabs
+would repeat the mistake with more pieces.
+
+A space scales differently: a new domain is a new place, and the person learns
+where it is instead of searching a list.
+
+**Cost.** It is the highest cost in this project so far, and it is worth saying
+in numbers: eleven pages and the navigation thrown away, and a whole interface
+still to write. Nothing in `shared/` or `api/` is touched — the ~250 engine tests
+and the five API slices survive intact — but the client starts over.
+
+There is a less obvious cost: **a 3D world does not show an exact number well.**
+A 66-month table with aligned numbers is the right way to read November, and it
+is exactly what geometry doesn't do. The objection was raised before the decision
+and the decision was made with it in view. The answer is written in `lobby.md`:
+the shelf shows the shape, the merchant says the number, the ledger has the
+table. If that division doesn't work in practice, this is where to come back.
+
+**Revisit when.** L2 is standing and it is possible to judge with the space in
+front of us instead of on paper: if reading the plan at a glance on the shelf is
+not better than reading today's table, the space is costing without paying.

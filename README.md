@@ -65,7 +65,7 @@ An answer that breaks it returns 502 and is not delivered. Rounding counts as in
 | [`docs/magrathea/call-summary.md`](docs/magrathea/call-summary.md) | kickoff decisions and open questions |
 | [`AGENTS.md`](AGENTS.md) | rules for people and agents |
 | [`api/docs/openapi.yaml`](api/docs/openapi.yaml) | the HTTP contract |
-| [`docs/atlas/`](docs/atlas/) | the original design docs (ADR-001 to ADR-009, braindump, lobby), written in Portuguese under the old name; being translated |
+| [`docs/atlas/`](docs/atlas/) | the original design docs (ADR-001 to ADR-009, braindump, lobby), written under the old name (ATLAS), translated from Portuguese |
 
 ## Art
 
