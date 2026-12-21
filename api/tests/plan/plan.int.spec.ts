@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { sql } from "drizzle-orm";
 import { createApp } from "../../src/app.js";
-import { CENARIO_BASE } from "../../../shared/finance/fixtures.js";
+import { DEFAULT_ASSUMPTIONS } from "../../../shared/finance/defaults.js";
 import {
   closeTestDatabase,
   resetDatabase,
@@ -76,7 +76,7 @@ describe("GET /api/v1/plan/state", () => {
   it("sem eventos devolve os valores por omissão", async () => {
     const { body } = await state(alice).expect(200);
 
-    expect(body.state.assumptions).toEqual(CENARIO_BASE);
+    expect(body.state.assumptions).toEqual(DEFAULT_ASSUMPTIONS);
     expect(body.state.overrides).toEqual({});
     expect(body.state.strategies).toEqual([]);
     expect(body.events).toEqual({ count: 0, lastSeq: null });
@@ -139,7 +139,7 @@ describe("GET /api/v1/plan/state", () => {
 
     const { body } = await state(alice).expect(200);
 
-    expect(body.state.assumptions.rent2026).toBe(CENARIO_BASE.rent2026);
+    expect(body.state.assumptions.rent2026).toBe(DEFAULT_ASSUMPTIONS.rent2026);
     expect(body.events.count).toBe(1);
   });
 
