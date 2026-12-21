@@ -60,7 +60,7 @@ def gravar(cores: list[tuple[int, int, int]]) -> None:
     DESTINO.mkdir(parents=True, exist_ok=True)
 
     gpl = DESTINO / "kit.gpl"
-    linhas = ["GIMP Palette", "Name: ATLAS kit (Kenney Fantasy Town, CC0)", "#"]
+    linhas = ["GIMP Palette", "Name: Magrathea kit (Kenney Fantasy Town, CC0)", "#"]
     for r, g, b in cores:
         linhas.append(f"{r:3d} {g:3d} {b:3d}\t#{r:02x}{g:02x}{b:02x}")
     gpl.write_text("\n".join(linhas) + "\n", encoding="utf-8")

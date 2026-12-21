@@ -25,7 +25,7 @@ import { createLobbyScene, type LobbyScene } from "./scene";
  * Quem a pessoa escolheu ser.
  *
  * Guardado no browser, como o plano e a lista de livros. É a primeira coisa do
- * ATLAS que não é um dado — é uma preferência — e por isso vive à parte, com
+ * Magrathea que não é um dado — é uma preferência — e por isso vive à parte, com
  * chave própria.
  */
 const CHARACTER_KEY = "atlas:lobby:character:v1";

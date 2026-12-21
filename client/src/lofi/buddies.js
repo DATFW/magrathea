@@ -2,7 +2,7 @@
 // UI pickers, Worker room validation, and unit tests.
 // Sprites are 8-directional (Walk, Idle, Hop) and 1-directional (Sleep) from PMDCollab/SpriteCollab.
 
-// A sombra: o segundo cérebro do ATLAS, com corpo.
+// A sombra: o segundo cérebro do Magrathea, com corpo.
 //
 // Isto era a lista de pokémon de estimação, e apontava para folhas em
 // `/assets/buddies/<id>/` que não estão neste repositório. Eram cinco entradas

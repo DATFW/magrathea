@@ -4,7 +4,7 @@
 
 A interface `LanguageModel` tem duas operações desde a fatia da memória e só o
 `embed` alguma vez foi usado. Este módulo liga a outra, e com ela o último
-passo do ciclo do ATLAS: *interpretar → recuperar → calcular → **explicar***.
+passo do ciclo do Magrathea: *interpretar → recuperar → calcular → **explicar***.
 
 ## A regra é verificada, não pedida
 

@@ -97,7 +97,7 @@ export function verificarEscala(escalaMedida) {
   const esperada = LARGURA_DO_MUNDO / MAP;
   if (Math.abs(escalaMedida - esperada) < 1e-3) return true;
   console.warn(
-    `[atlas] a vila carregou à escala ${escalaMedida.toFixed(4)} e a de ` +
+    `[magrathea] a vila carregou à escala ${escalaMedida.toFixed(4)} e a de ` +
       `client/src/lofi/escala.js pressupõe ${esperada.toFixed(4)}. ` +
       `Toda a gente lá dentro está ${(esperada / escalaMedida).toFixed(2)}x ` +
       `fora de proporção com as casas.`

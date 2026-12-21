@@ -23,7 +23,7 @@ import {
  * fogo aceso no topo. É um destino, e por isso vê-se de qualquer ponto do mapa.
  *
  * O que este painel faz hoje é a lista. O que ele existe para fazer é a
- * pergunta que justifica o ATLAS inteiro — *«o livro que li em março levou a
+ * pergunta que justifica o Magrathea inteiro — *«o livro que li em março levou a
  * quê?»* — e essa precisa da memória vetorial ligada e do grafo por cima. A
  * nota de cada livro é escrita a pensar nisso: é o texto que vai ser indexado.
  */

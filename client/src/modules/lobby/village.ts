@@ -22,7 +22,7 @@ import { FACE, loadKit, piece, disposeKit, type Placement } from "./kit.js";
  */
 
 /**
- * Os lugares onde o ATLAS faz alguma coisa, e o raio em que o aviso aparece.
+ * Os lugares onde o Magrathea faz alguma coisa, e o raio em que o aviso aparece.
  *
  * Vivem aqui, e não na cena, porque é aqui que os edifícios são construídos.
  * Um raio escrito à mão noutro ficheiro é a forma segura de o aviso de `E`

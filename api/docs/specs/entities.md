@@ -2,7 +2,7 @@
 
 ## Purpose
 
-ATLAS exists to answer *"the book I read in March led to what?"*. That question
+Magrathea exists to answer *"the book I read in March led to what?"*. That question
 is not a lookup, it is a traversal: book → note → project → study → promotion →
 investment. Nothing in the system can hold that chain today. The finance module
 stores one domain's facts; there is no place to put a book, and no way to say

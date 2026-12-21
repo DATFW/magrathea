@@ -179,7 +179,7 @@ def pedir(peca: Peca, paleta_b64: str, token: str) -> tuple[bytes, float]:
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
-            "User-Agent": "atlas-asset-pipeline",
+            "User-Agent": "magrathea-asset-pipeline",
         },
         method="POST",
     )

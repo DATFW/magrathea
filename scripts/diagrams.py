@@ -162,7 +162,7 @@ def arquitetura() -> Path:
     t = Tela(
         900,
         590,
-        "ATLAS — arquitetura",
+        "Magrathea — arquitetura",
         "Um monólito modular. Um processo, uma base de dados, fronteiras explícitas.",
     )
 

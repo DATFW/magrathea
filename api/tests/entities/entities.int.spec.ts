@@ -129,7 +129,7 @@ describe("GET /api/v1/entities", () => {
   // EN-05
   it("filtra por tipo e devolve da mais recente para a mais antiga", async () => {
     await makeEntity(alice, "book", "Dune");
-    await makeEntity(alice, "project", "ATLAS");
+    await makeEntity(alice, "project", "Magrathea");
     await makeEntity(alice, "book", "Solaris");
 
     const { body } = await request(app())
@@ -294,7 +294,7 @@ describe("GET, PATCH e DELETE /api/v1/entities/{id}", () => {
   it("o DELETE leva as arestas dos dois sentidos", async () => {
     const a = await makeEntity(alice, "book", "Dune");
     const b = await makeEntity(alice, "note", "nota");
-    const c = await makeEntity(alice, "project", "ATLAS");
+    const c = await makeEntity(alice, "project", "Magrathea");
     await link(alice, a, b);
     await link(alice, c, a);
 
@@ -455,7 +455,7 @@ describe("GET /api/v1/entities/{id}/relations", () => {
   it("resolve a entidade da outra ponta e marca o sentido", async () => {
     const a = await makeEntity(alice, "book", "Dune");
     const b = await makeEntity(alice, "note", "nota");
-    const c = await makeEntity(alice, "project", "ATLAS");
+    const c = await makeEntity(alice, "project", "Magrathea");
     await link(alice, a, b);
     await link(alice, c, a);
 
@@ -516,7 +516,7 @@ describe("GET /api/v1/entities/{id}/chains", () => {
   it("compõe o caminho e multiplica os pesos", async () => {
     const a = await makeEntity(alice, "book", "Dune");
     const b = await makeEntity(alice, "note", "nota");
-    const c = await makeEntity(alice, "project", "ATLAS");
+    const c = await makeEntity(alice, "project", "Magrathea");
     await link(alice, a, b, 1);
     await link(alice, b, c, 0.5);
 
@@ -538,7 +538,7 @@ describe("GET /api/v1/entities/{id}/chains", () => {
     ).toEqual([b, c]);
     // Cada passo traz a entidade resolvida: a alternativa é um N+1 inscrito
     // no contrato.
-    expect(body.chains[0].steps[1].entity.title).toBe("ATLAS");
+    expect(body.chains[0].steps[1].entity.title).toBe("Magrathea");
   });
 
   // CH-02
