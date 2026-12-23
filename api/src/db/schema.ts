@@ -91,7 +91,7 @@ export const planEvents = pgTable(
 export type PlanEventRow = typeof planEvents.$inferSelect;
 
 /**
- * O núcleo comum de toda a entidade do ATLAS: identidade, dono, tipo, título.
+ * O núcleo comum de toda a entidade do Magrathea: identidade, dono, tipo, título.
  *
  * É o que permite ligar domínios sem que eles se conheçam. As colunas próprias
  * de cada domínio — o autor de um livro, o montante de um investimento — vivem

@@ -15,7 +15,7 @@ export interface ExplainResult {
  *
  * A interface `LanguageModel` tem duas operações desde a fatia da memória e só
  * o `embed` alguma vez foi usado. Isto liga a outra, e com ela o último passo
- * do ciclo do ATLAS: *interpretar → recuperar → calcular → **explicar***.
+ * do ciclo do Magrathea: *interpretar → recuperar → calcular → **explicar***.
  *
  * O que este serviço faz de diferente de «mandar os números ao modelo e
  * devolver o que vier» é **não devolver o que vier**. A resposta é verificada

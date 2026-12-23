@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Every row in ATLAS belongs to someone. Today the owner is resolved from
+Every row in Magrathea belongs to someone. Today the owner is resolved from
 `PLAN_OWNER_ID` by a placeholder middleware; this slice replaces it with a real
 session, so that the ownership predicates already in every repository start
 being enforced against a verified identity instead of a configuration value.

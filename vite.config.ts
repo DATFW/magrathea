@@ -29,7 +29,7 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       /**
-       * Duas entradas, e a ordem diz qual delas e o ATLAS.
+       * Duas entradas, e a ordem diz qual delas e o Magrathea.
        *
        * `index.html` e a copia do cliente da referencia: e **esse** o mundo
        * que se edita, e e por isso que esta na raiz. `antigo.html` e a

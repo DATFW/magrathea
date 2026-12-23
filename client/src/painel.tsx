@@ -9,7 +9,7 @@ import { painelDe } from "@/modules/lobby/panels";
 import "./index.css";
 
 /**
- * Um painel do ATLAS, sozinho na sua página.
+ * Um painel do Magrathea, sozinho na sua página.
  *
  * Existe para a vila o poder abrir. A vila é o cliente copiado — JavaScript
  * imperativo com três.js e sem React — e os painéis são React com o

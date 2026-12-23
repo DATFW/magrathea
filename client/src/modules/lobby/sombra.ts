@@ -68,7 +68,7 @@ function doPlano(): Recado[] {
     // Uma sombra calada é um defeito; uma vila que rebenta porque o plano
     // guardado está estranho é pior. E é por domínio: a torre partida não
     // cala o que ela sabe do dinheiro.
-    console.warn("[atlas] a sombra não conseguiu ler o plano", erro);
+    console.warn("[magrathea] a sombra não conseguiu ler o plano", erro);
     return [];
   }
 }
@@ -77,7 +77,7 @@ function daTorre(): Recado[] {
   try {
     return recadosDosLivros(loadBooks());
   } catch (erro) {
-    console.warn("[atlas] a sombra não conseguiu ler a estante", erro);
+    console.warn("[magrathea] a sombra não conseguiu ler a estante", erro);
     return [];
   }
 }

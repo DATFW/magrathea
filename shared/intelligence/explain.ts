@@ -1,7 +1,7 @@
 /**
  * Explicar sem calcular — a invariante do ADR-006, verificada em vez de pedida.
  *
- * O ciclo do ATLAS é *interpretar → recuperar → calcular → explicar*, e até
+ * O ciclo do Magrathea é *interpretar → recuperar → calcular → explicar*, e até
  * aqui só o calcular estava ligado: o `complete` da interface `LanguageModel`
  * existe desde a fatia da memória e nunca teve um chamador.
  *

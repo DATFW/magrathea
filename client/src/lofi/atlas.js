@@ -1,4 +1,4 @@
-// Os lugares do ATLAS dentro da vila: o banco, o cartório, o mercado e a torre.
+// Os lugares do Magrathea dentro da vila: o banco, o cartório, o mercado e a torre.
 //
 // É isto que separa «uma vila bonita» de «a aplicação». Os quatro edifícios
 // eram volumes de pedra e madeira sem nada lá dentro; aqui ganham a porta.

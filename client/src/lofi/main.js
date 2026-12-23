@@ -1588,7 +1588,7 @@ function createOriginalTown() {
 // mas fica, porque e o fallback do fallback.
 //
 // A vila nova vem de `client/src/modules/lobby/village.ts`, o mesmo codigo que
-// desenha o mundo do ATLAS em `/`. Nao e uma copia: e o mesmo modulo, e o Vite
+// desenha o mundo do Magrathea em `/`. Nao e uma copia: e o mesmo modulo, e o Vite
 // resolve o TypeScript a partir daqui sem nada no meio. Duas vilas iguais em
 // dois ficheiros divergiriam na primeira correccao feita so num deles.
 //
@@ -1597,10 +1597,10 @@ function createOriginalTown() {
 // grupo esta vazio — as pecas vem de ficheiros. E para isso que a vila expoe
 // o `ready`.
 function loadOriginalTown() {
-  document.querySelector("#place b").textContent = "ATLAS";
+  document.querySelector("#place b").textContent = "Magrathea";
   createKenneyTown().catch(erro => {
     console.warn(
-      "[atlas] a vila do kit nao carregou; a usar a de caixas",
+      "[magrathea] a vila do kit nao carregou; a usar a de caixas",
       erro
     );
     prepareTown(createOriginalTown());
@@ -6412,7 +6412,7 @@ addEventListener("game:pause", e => {
 // dois em dois segundos e enche a consola — 126 erros numa sessao de dez
 // minutos, que e exactamente o ruido onde um erro a serio passa despercebido.
 //
-// O ATLAS e de uma pessoa: cada lugar dele e um dominio da vida dela, e nao
+// O Magrathea e de uma pessoa: cada lugar dele e um dominio da vida dela, e nao
 // ha ninguem com quem partilhar a praca. O codigo da sala fica todo onde
 // esta; o que nao acontece e a ligacao abrir.
 //
@@ -8182,7 +8182,7 @@ function updateRoomTyping() {
 }
 elInput.addEventListener("input", updateRoomTyping);
 elInput.addEventListener("blur", stopRoomTyping);
-// Os lugares do ATLAS: o aviso por cima do edificio em que se esta.
+// Os lugares do Magrathea: o aviso por cima do edificio em que se esta.
 //
 // Mesmo padrao do mural e dos animais — um botao em coordenadas de ecra,
 // posto sobre uma posicao do mundo, que so aparece quando o `E` e para ele.

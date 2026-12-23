@@ -3,7 +3,7 @@ info:
   title: Magrathea API
   version: 0.8.0
   description: >-
-    Núcleo do ATLAS: contas, entidades, relações entre domínios, e o registo
+    Núcleo do Magrathea: contas, entidades, relações entre domínios, e o registo
     de factos do plano financeiro.
     Esta versão expõe a sonda de vida, a autenticação, o registo de eventos e
     o grafo de entidades e relações, o estado do plano dobrado a partir do

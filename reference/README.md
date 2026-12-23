@@ -52,7 +52,7 @@ Tudo isto é MIT, não depende de arte, e está na nossa lista por fazer:
 Café, quinta, pesca, pedra-papel-tesoura, jogo do galo, correio entre
 jogadores, rede social, notícias, telescópio, montanha-russa, roda gigante,
 baleia, lago: **6.096 linhas** de um parque temático para muitos jogadores. O
-ATLAS é de uma pessoa, e cada lugar dele é um domínio da vida dela.
+Magrathea é de uma pessoa, e cada lugar dele é um domínio da vida dela.
 
 Mais o `worker/` e o `wrangler.toml`, que são Cloudflare Workers, Durable
 Objects e D1 — a infra-estrutura que o ADR-001 e o ADR-002 decidiram não ter,

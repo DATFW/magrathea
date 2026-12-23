@@ -2,7 +2,7 @@
 
 ## Purpose
 
-ATLAS exists to answer *"the book I read in March led to what?"*. The graph
+Magrathea exists to answer *"the book I read in March led to what?"*. The graph
 slice can hold the chain once someone draws it. This slice is how the system
 finds things nobody drew: a question in words, matched against everything the
 user ever wrote down.
