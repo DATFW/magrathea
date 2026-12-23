@@ -11,8 +11,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
-      "@shared": path.resolve(import.meta.dirname, "shared"),
-      "@": path.resolve(import.meta.dirname, "client", "src"),
+      "@shared": path.resolve(import.meta.dirname, "packages", "engines"),
+      "@": path.resolve(import.meta.dirname, "apps", "game", "src"),
     },
   },
   test: {
@@ -24,12 +24,10 @@ export default defineConfig({
     // mundo 3D. Alargar o include é a mentira mais pequena do que alargar o
     // significado de `shared/`.
     include: [
-      "shared/**/*.test.ts",
-      "client/src/**/*.test.ts",
-      "api/tests/**/*.spec.ts",
+      "packages/engines/**/*.test.ts",
+      "apps/game/src/**/*.test.ts",
+      "apps/api/tests/**/*.spec.ts",
     ],
-    // Os testes de integração vivem em `vitest.integration.config.ts`: exigem
-    // o PostgreSQL do Docker e não devem poder falhar esta corrida.
-    exclude: ["**/node_modules/**", "**/dist/**", "api/tests/**/*.int.spec.ts"],
+    exclude: ["**/node_modules/**", "**/dist/**", "apps/api/tests/**/*.int.spec.ts"],
   },
 });
