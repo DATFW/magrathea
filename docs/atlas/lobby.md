@@ -1,205 +1,208 @@
-# O lobby — a forma da aplicação
+# The lobby — the shape of the application
 
-Não é um tema aplicado a páginas. É a aplicação.
+It is not a theme applied to pages. It is the application.
 
-O ATLAS é um sistema cognitivo pessoal, e um painel de controlo não é um sítio
-onde se volta. Um espaço é. Cada domínio passa a ser **um lugar**: o financeiro
-é a barraca de um mercador, a memória é onde estão os livros, e um domínio
-futuro entra como um lugar novo — não como um separador novo numa barra que já
-se provou confusa com onze itens.
+ATLAS is a personal cognitive system, and a control panel is not a place one
+comes back to. A space is. Each domain becomes **a place**: finance is a
+merchant's stall, memory is where the books are, and a future domain comes in as
+a new place — not as a new tab in a bar that already proved confusing with eleven
+items.
 
-Referência: [lofi-lobby](https://github.com/YudiG12/lofi-lobby), MIT.
+Reference: [lofi-lobby](https://github.com/YudiG12/lofi-lobby), MIT.
 
-## O que isto substitui
+## What this replaces
 
-O `AppShell` com a navegação de dois níveis, as onze páginas de
-`client/src/modules/finance/pages/` e o encaminhamento por `wouter`. Uma URL,
-um espaço.
+The `AppShell` with its two-level navigation, the eleven pages in
+`client/src/modules/finance/pages/` and the `wouter` routing. One URL, one space.
 
-**O que não é tocado:** nada da API, e nada de `shared/`. Os motores — os 66
-meses, os cenários, o assistente, a superfície, as cadeias do grafo, o chunker,
-o recall — são cálculo puro e não sabem o que os desenha. São os ~250 testes que
-continuam a valer qualquer que seja a interface, e é por isso que a fronteira
-«`shared/` não importa nada de `api/` nem de `client/`» valeu a pena.
+**What is not touched:** nothing in the API, and nothing in `shared/`. The
+engines — the 66 months, the scenarios, the wizard, the surface, the graph
+chains, the chunker, the recall — are pure computation and don't know what draws
+them. They are the ~250 tests that keep holding whatever the interface, and that
+is why the boundary "`shared/` imports nothing from `api/` or `client/`" was
+worth it.
 
-A identidade visual também fica: Press Start 2P nos títulos, dourado em
-destaque, fundo escuro, sombras duras. Deixa de ser o estilo das páginas e
-passa a ser a direcção de arte do espaço.
+The visual identity stays too: Press Start 2P in the titles, gold for highlights,
+a dark background, hard shadows. It stops being the pages' style and becomes the
+space's art direction.
 
-## A técnica
+## The technique
 
-2.5D, como a referência: **uma cena three.js real, com os personagens e os
-adereços desenhados como planos iluminados** — sprites que recebem sombra e
-cujo pixel toma a profundidade dos pés. Não é um canvas 2D a fingir
-perspectiva, e não é modelação 3D a sério.
+2.5D, like the reference: **a real three.js scene, with the characters and props
+drawn as lit planes** — sprites that receive shadows and whose pixels take the
+depth of their feet. It is not a 2D canvas faking perspective, and it is not
+real 3D modeling.
 
-`three@0.187.0` já está no projeto, na mesma versão da referência.
+`three@0.187.0` is already in the project, at the same version as the reference.
 
-### three imperativo, não `@react-three/fiber`
+### Imperative three, not `@react-three/fiber`
 
-O lobby é um ciclo de jogo — movimento, colisão, interação, câmara — e não uma
-árvore declarativa. O React fica com o HUD, que é onde o React é bom.
+The lobby is a game loop — movement, collision, interaction, camera — not a
+declarative tree. React keeps the HUD, which is where React is good.
 
-Há uma segunda razão, concreta e já paga neste projeto: o `@react-three/drei`
-foi removido porque as suas muitas sub-dependências opcionais obrigavam o Vite a
-reotimizar a meio e o pedido em curso morria com «504 Outdated Optimize Dep».
-Não quero esse ecossistema no caminho crítico da única coisa que o utilizador vê.
+There is a second reason, concrete and already paid for in this project:
+`@react-three/drei` was removed because its many optional sub-dependencies forced
+Vite to re-optimize midway and the request in flight died with "504 Outdated
+Optimize Dep". I don't want that ecosystem in the critical path of the only thing
+the user sees.
 
-Consequência: quando as páginas saírem, `@react-three/fiber` sai com elas — a
-superfície de sensibilidade é hoje o seu único utilizador, e ela passa a ser um
-objecto do mundo. Fica **um** caminho de renderização, não dois.
+Consequence: when the pages go, `@react-three/fiber` goes with them — the
+sensitivity surface is its only user today, and it becomes an object in the
+world. **One** rendering path remains, not two.
 
-### Os painéis são vidro sobre a cena
+### The panels are glass over the scene
 
-É o padrão da referência: o mural de recados, a horta, o perfil e o correio são
-painéis dentro do jogo, abertos por `E` ou por toque num hotspot, não ecrãs
-separados. É isso que «tudo dentro do mundo» quer dizer — **sem páginas**, não
-sem painéis.
+It is the reference's pattern: the message board, the vegetable garden, the
+profile and the mail are panels inside the game, opened with `E` or by tapping a
+hotspot, not separate screens. That is what "everything inside the world" means
+— **no pages**, not no panels.
 
-Os painéis são React, montados por cima do canvas, desenhados como parte do
-mundo (o livro-razão do mercador, não uma caixa de diálogo de sistema).
+The panels are React, mounted over the canvas, drawn as part of the world (the
+merchant's ledger, not a system dialog box).
 
-## Os lugares
+## The places
 
-![Os lugares, e o que cada um abre](diagrams/lugares.png)
+![The places, and what each one opens](diagrams/lugares.png)
 
-| Lugar | Domínio | O que lá está |
+| Place | Domain | What is there |
 | --- | --- | --- |
-| **O lobby** | — | o átrio. Portais para os outros lugares. |
-| **A barraca do mercador** | financeiro | os 66 meses, os cenários, o assistente, a superfície |
-| **A estante** | memória | documentos, busca, e o que a pergunta alcançou |
-| **O quadro de fios** | grafo | entidades e relações, as cadeias como fios entre pregos |
+| **The lobby** | — | the atrium. Portals to the other places. |
+| **The merchant's stall** | finance | the 66 months, the scenarios, the wizard, the surface |
+| **The bookcase** | memory | documents, search, and what the question reached |
+| **The string board** | graph | entities and relations, the chains as strings between pins |
 
-Os três últimos existem como API desde as fatias anteriores. Nenhum deles tem
-interface nenhuma hoje — o cliente só conhece o financeiro.
+The last three exist as API since the previous slices. None of them has any
+interface today — the client only knows finance.
 
-## O problema que esta decisão cria, e como se resolve
+## The problem this decision creates, and how it is solved
 
-**66 meses com números alinhados não existem como geometria.** Uma tabela é a
-forma certa para ler um número exacto, e é precisamente o que um mundo 3D não
-faz bem. Levantei isto antes de decidir; a decisão foi tomada com o problema à
-vista, e resolvê-lo é trabalho, não desculpa.
+**66 months of aligned numbers don't exist as geometry.** A table is the right
+shape for reading an exact number, and it is precisely what a 3D world doesn't do
+well. I raised this before deciding; the decision was made with the problem in
+view, and solving it is work, not an excuse.
 
-A resposta é dividir por aquilo em que cada um é bom:
+The answer is to split by what each is good at:
 
-**A prateleira mostra a forma.** Seis prateleiras na barraca, uma por ano, de
-2026 a 2031. Cada mês é um frasco cuja altura é o saldo. O mês mais apertado —
-Jan 2027, €232 — brilha a vermelho. A pessoa vê de relance a coisa que uma
-tabela de 66 linhas esconde: que o plano tem um gargalo, e onde.
+**The shelf shows the shape.** Six shelves in the stall, one per year, from 2026
+to 2031. Each month is a jar whose height is the balance. The tightest month —
+Jan 2027, €232 — glows red. The person sees at a glance what a 66-row table
+hides: that the plan has a bottleneck, and where.
 
-**O mercador diz o número.** Olhar para um frasco põe a frase na boca dele:
-«Jan 2027 — 232 €, o mês mais apertado de todos.» Precisão sem grelha, e
-diegética.
+**The merchant says the number.** Looking at a jar puts the sentence in his
+mouth: "Jan 2027 — €232, the tightest month of all." Precision without a grid,
+and diegetic.
 
-**O livro-razão tem a tabela.** `E` no balcão abre o painel com os 66 meses
-legíveis, para editar um mês, fixar o saldo real do extrato, lançar um gasto. É
-o mesmo conteúdo de hoje, dentro do mundo em vez de numa página.
+**The ledger has the table.** `E` at the counter opens the panel with the 66
+months readable, to edit a month, pin the real balance from the bank statement,
+log an expense. It is the same content as today, inside the world instead of on a
+page.
 
-A prateleira responde «como está o plano?». O painel responde «quanto foi
-exactamente em Novembro?». São perguntas diferentes e hoje são servidas pela
-mesma tabela, mal.
+The shelf answers "how is the plan doing?". The panel answers "how much exactly
+was it in November?". They are different questions, and today they are served by
+the same table, badly.
 
-## O que ler o código da referência ensinou
+## What reading the reference's code taught
 
-Durante muito tempo derivei o aspecto da referência das **capturas de ecrã**
-dela. Foi um erro, e custou meses de aproximações. O código está público e
-responde em dez minutos ao que eu andava a adivinhar.
+For a long time I derived the reference's look from its **screenshots**. It was a
+mistake, and it cost months of approximations. The code is public and answers in
+ten minutes what I was guessing at.
 
-### 1. A câmara estava errada por 23 graus
+### 1. The camera was off by 23 degrees
 
-| | referência | o que eu tinha |
+| | reference | what I had |
 | --- | --- | --- |
-| tipo | `PerspectiveCamera(30°)` | `OrthographicCamera` |
-| desvio | `(0, 38, 42)` → **42° de inclinação** | `(0, 19.3, 9)` → **65°** |
-| distância | 56 unidades | 21 unidades |
+| type | `PerspectiveCamera(30°)` | `OrthographicCamera` |
+| offset | `(0, 38, 42)` → **42° tilt** | `(0, 19.3, 9)` → **65°** |
+| distance | 56 units | 21 units |
 
-A 65° olha-se para os telhados e o mundo lê-se como um mapa. A 42° vêem-se as
-fachadas, as silhuetas e as sombras a atravessar o ecrã. **É quase toda a
-diferença de aspecto**, e eu tinha escrito no código uma justificação de três
-parágrafos para os 65°.
+At 65° you look at the rooftops and the world reads like a map. At 42° you see
+the façades, the silhouettes and the shadows crossing the screen. **It is almost
+the whole difference in look**, and I had written a three-paragraph justification
+for the 65° in the code.
 
-A lente comprida (30° de abertura) é o resto: tem perspectiva suficiente para
-haver profundidade e pouca que chegue para as proporções se manterem legíveis
-de um lado ao outro do ecrã — que era a razão por que eu tinha escolhido
-ortográfica.
+The long lens (30° field of view) is the rest: it has enough perspective for
+there to be depth and little enough for the proportions to stay readable from one
+side of the screen to the other — which was the reason I had picked
+orthographic.
 
-### 2. A beleza deles é um modelo de terceiros
+### 2. Their beauty is a third-party model
 
-O que faz a referência bonita não é técnica nem sprites: é
-`public/assets/cidade/source/mdl_FBX_TwinLeafTown.fbx` — **a cidade inteira num
-modelo FBX**, com atlas de textura, mais sprites de personagens da mesma
-origem.
+What makes the reference beautiful is not technique or sprites: it is
+`public/assets/cidade/source/mdl_FBX_TwinLeafTown.fbx` — **the whole town in one
+FBX model**, with a texture atlas, plus character sprites from the same source.
 
-Isto responde à pergunta «porque é que não copiamos aquilo?»: copiar aquilo é
-distribuir arte de terceiros de licença duvidosa. O caminho equivalente e
-limpo é um **kit 3D CC0** (o Kenney tem vários), que dá o mesmo tipo de
-resultado com direito a usá-lo. Gerar peça a peça na PixelLab nunca ia lá
-chegar — não por a ferramenta ser má, mas por ser a ferramenta errada para o
-problema: eles não desenharam uma vila, puseram uma vila inteira de uma vez.
+That answers the question "why don't we copy that?": copying it means
+distributing third-party art of doubtful license. The equivalent, clean path is a
+**CC0 3D kit** (Kenney has several), which gives the same kind of result with the
+right to use it. Generating piece by piece in PixelLab was never going to get
+there — not because the tool is bad, but because it is the wrong tool for the
+problem: they didn't draw a village, they dropped in a whole village at once.
 
-### 3. Detalhes que valem a pena copiar
+### 3. Details worth copying
 
-- `BasicShadowMap` em vez de PCF: aresta dura, serve a pixel-art, e é mais barato.
-- Nevoeiro com os limites a acompanhar a distância da câmara, senão o zoom
-  empurra o mundo para dentro dele.
-- *See-through* no que fica entre a câmara e a personagem (ADR-027 deles). A
-  42° os telhados tapam quem anda. **Feito**, e com uma lição: desvanecer só a
-  malha que o raio atravessa abre um buraco no telhado e deixa as paredes
-  opacas. Cada casa é um grupo, e desvanece inteira.
-- Desenhar à **resolução inteira**. Esta cena esteve a metade, e isso era uma
-  decisão tomada para outro mundo: quando tudo eram sprites, desenhar a meio e
-  ampliar com vizinho mais próximo fazia os pixels serem pixels. Com modelos 3D
-  não há pixels de arte a preservar, só arestas de geometria a perder.
-- **Não escurecer o chão com tinta por cima.** Na referência a relva é verde
-  vivo mesmo de noite, e é o contraste entre o verde saturado e o dourado dos
-  candeeiros que faz a imagem. Multiplicar tudo por um azul escuro não é fazer
-  noite — é fazer lama.
+- `BasicShadowMap` instead of PCF: a hard edge, suits pixel art, and is cheaper.
+- Fog with its limits following the camera distance, otherwise zooming pushes the
+  world into it.
+- *See-through* for whatever sits between the camera and the character (their
+  ADR-027). At 42° the roofs hide whoever is walking. **Done**, and with a
+  lesson: fading only the mesh the ray crosses opens a hole in the roof and leaves
+  the walls opaque. Each house is a group, and fades as a whole.
+- Draw at **full resolution**. This scene was at half, and that was a decision
+  made for another world: when everything was sprites, drawing at half and
+  upscaling with nearest-neighbor made the pixels be pixels. With 3D models there
+  are no art pixels to preserve, only geometry edges to lose.
+- **Don't darken the ground with paint on top.** In the reference the grass is
+  bright green even at night, and it is the contrast between the saturated green
+  and the gold of the lamps that makes the image. Multiplying everything by a
+  dark blue isn't making night — it is making mud.
 
-## O que não se traz da referência
+## What is not brought over from the reference
 
-| Da referência | Porquê não |
+| From the reference | Why not |
 | --- | --- |
-| Multijogador, WebSockets | o ATLAS é de uma pessoa. A memória é dela. |
-| Cloudflare Workers, Durable Objects, D1 | temos monólito modular e Postgres (ADR-001, ADR-002) |
-| Contas por GitHub device flow | temos sessões Bearer opacas (ADR-004) |
-| A rádio de YouTube | é o produto deles, não o nosso |
-| O modelo FBX da cidade | é de terceiros e de licença desconhecida — e é a cidade deles |
+| Multiplayer, WebSockets | ATLAS belongs to one person. The memory is theirs. |
+| Cloudflare Workers, Durable Objects, D1 | we have a modular monolith and Postgres (ADR-001, ADR-002) |
+| Accounts via GitHub device flow | we have opaque Bearer sessions (ADR-004) |
+| The YouTube radio | it is their product, not ours |
+| The town's FBX model | third-party and of unknown license — and it is their town |
 
-Os adereços são geometria gerada em código e sprites nossos, como o *fallback*
-da referência faz quando o modelo não carrega. Começar por aí evita ficar
-bloqueado num pipeline de assets antes de haver algo para andar lá dentro.
+The props are geometry generated in code and our own sprites, as the reference's
+*fallback* does when the model doesn't load. Starting there avoids getting stuck
+in an asset pipeline before there is anything to walk around in.
 
-## Fases
+## Phases
 
-Cada uma acaba em algo que se vê e com que se interage. Nenhuma depende do
+Each one ends in something you can see and interact with. None depends on
 Docker.
 
-| Fase | O que entrega | Pronto quando |
+| Phase | What it delivers | Done when |
 | --- | --- | --- |
-| **L1** | o espaço vazio: chão, luz, sombras, uma personagem que anda com WASD e clique, colisão, câmara que segue e faz zoom | dá para andar à volta sem nada acontecer, a 60fps |
-| **L2** | a barraca: o mercador, as seis prateleiras, os frascos ligados ao motor, o mês apertado a brilhar, a fala ao olhar | o plano lê-se de relance, sem abrir nada |
-| **L3** | o livro-razão: `E` no balcão abre o painel com os 66 meses, editar um mês, fixar o saldo | o que a aplicação faz hoje, feito dentro do mundo |
-| **L4** | o assistente e a superfície como lugares da barraca | as onze páginas podem ser apagadas |
-| **L5** | a estante e o quadro de fios | a memória e o grafo deixam de ser só API |
+| **L1** | the empty space: ground, light, shadows, a character that walks with WASD and click, collision, a camera that follows and zooms | you can walk around without anything happening, at 60fps |
+| **L2** | the stall: the merchant, the six shelves, the jars wired to the engine, the tight month glowing, the line when looked at | the plan reads at a glance, without opening anything |
+| **L3** | the ledger: `E` at the counter opens the panel with the 66 months, edit a month, pin the balance | what the application does today, done inside the world |
+| **L4** | the wizard and the surface as places in the stall | the eleven pages can be deleted |
+| **L5** | the bookcase and the string board | memory and the graph stop being API only |
 
-**Feito em Dezembro/2026.** Saíram o `AppShell`, as onze páginas, o `wouter`,
-a rota `/financeiro` e o `NotFound`. O `App.tsx` é o lobby e mais nada — não há
-router porque não há para onde navegar: num espaço habitável anda-se, não se
-muda de página. É a mesma razão pela qual o lobby nunca teve cabeçalho.
+**Done in December 2026.** The `AppShell`, the eleven pages, `wouter`, the
+`/financeiro` route and `NotFound` are gone. `App.tsx` is the lobby and nothing
+else — there is no router because there is nowhere to navigate to: in a livable
+space you walk, you don't change pages. It is the same reason the lobby never had
+a header.
 
-A condição cumprida antes de apagar: conferir os números painel a painel contra
-a página que cada um substituía. Apanhou quatro defeitos que não davam erro
-nenhum, e estão contados em `tarefas.md`.
+The condition met before deleting: checking the numbers panel by panel against
+the page each one replaced. It caught four defects that raised no error at all,
+and they are counted in `tarefas.md`.
 
-## O que decidir antes da L2
+## What to decide before L2
 
-Três coisas que o código vai forçar e que é melhor responder com intenção:
+Three things the code will force, and that are better answered with intent:
 
-1. **A vista.** A referência segue a personagem com zoom e ajusta-se à janela;
-   não diz o tipo de câmara. Proponho ortográfica em três quartos — é o que faz
-   sprites planos parecerem um mundo e mantém as proporções legíveis.
-2. **O estado do plano.** Hoje vem do `localStorage`. Continua a vir de lá até
-   o gate de integração provar o `GET /plan/state`; o lobby não deve esperar
-   pelo Docker.
-3. **A pessoa.** Um sprite nosso, ou uma forma simples gerada em código? A L1
-   não precisa de arte para estar pronta, mas precisa de uma escolha.
+1. **The view.** The reference follows the character with zoom and adjusts to the
+   window; it doesn't say the camera type. I propose three-quarter orthographic —
+   it is what makes flat sprites look like a world and keeps the proportions
+   readable.
+2. **The plan's state.** Today it comes from `localStorage`. It keeps coming from
+   there until the integration gate proves `GET /plan/state`; the lobby should not
+   wait for Docker.
+3. **The person.** Our own sprite, or a simple shape generated in code? L1 doesn't
+   need art to be done, but it needs a choice.

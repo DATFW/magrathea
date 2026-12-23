@@ -1,167 +1,166 @@
-# Convenções de código
+# Code conventions
 
-A base é a norma Protel `scalable-node-rest`. O que está aqui são as suas
-regras aplicadas a este projeto, mais as decisões que a norma deixa em aberto.
+The base is the Protel `scalable-node-rest` standard. What is here are its rules
+applied to this project, plus the decisions the standard leaves open.
 
-## Idioma
+## Language
 
-| O quê | Idioma |
+| What | Language |
 | --- | --- |
-| Comentários de código | **inglês** |
-| Mensagens de commit | **inglês**, em Conventional Commits |
-| Identificadores, nomes de ficheiros, erros da API, contrato OpenAPI | **inglês** |
-| Documentação em `docs/atlas/` e `api/docs/` | **inglês** — em migração; ver abaixo |
+| Code comments | **English** |
+| Commit messages | **English**, in Conventional Commits |
+| Identifiers, file names, API errors, OpenAPI contract | **English** |
+| Documentation in `docs/atlas/` and `api/docs/` | **English** |
 
-Isto mudou. A regra anterior punha os comentários em português, e a razão estava
-escrita: *«o projeto tem um autor, que pensa em português, e os comentários
-existem para ele os ler daqui a um ano»*. Essa razão caducou no dia em que o
-projeto passou a ter mais gente — um comentário que metade da equipa não lê é
-pior do que nenhum, porque dá a impressão de que o código está explicado.
+This changed. The previous rule put comments in Portuguese, and the reason was
+written down: *"the project has one author, who thinks in Portuguese, and the
+comments exist for him to read a year from now"*. That reason expired the day the
+project gained more people — a comment that half the team can't read is worse
+than none, because it gives the impression the code is explained.
 
-**A mudança é para a frente, não para trás.** Há milhares de linhas de
-comentário em português no repositório, e traduzi-las em bloco seria um diff
-enorme sem um único teste a protegê-lo. Traduz-se o que se toca: o ficheiro que
-abres para mudar sai em inglês.
+**The change goes forward, not backward.** There are thousands of lines of
+Portuguese comments in the repository, and translating them in bulk would be a
+huge diff with not a single test protecting it. What you touch gets translated:
+the file you open to change leaves in English.
 
-Os documentos também passam a inglês, e por uma razão prática: o repositório
-vai ser público. [`braindump.md`](braindump.md),
-[`sdd.md`](sdd.md) e [`dados-pessoais.md`](dados-pessoais.md) já estão
-traduzidos; os restantes ainda não, e **este ficheiro é um deles**. Uma tradução
-parcial é um estado de transição honesto; uma que diverge do original é um
-defeito, e reporta-se como qualquer outro.
+The documents are in English too, for a practical reason: the repository is going
+to be public. A translation that diverges from the original is a defect, and is
+reported like any other.
 
-## Ficheiros e nomes
+## Files and names
 
-| Coisa | Padrão | Exemplo |
+| Thing | Pattern | Example |
 | --- | --- | --- |
-| Ficheiros de módulo | `<domínio>.<papel>.ts` | `finance.service.ts` |
-| DTO | `<domínio>-response.dto.ts` | `event-response.dto.ts` |
-| Componentes React | PascalCase | `MonthCard.tsx` |
-| Motores e utilitários | camelCase | `scenarios.ts`, `brLoan.ts` |
-| Testes de motor | `<nome>.test.ts` | `engine.test.ts` |
-| Testes de API | `<nome>.spec.ts` | `health.spec.ts` |
-| Testes de integração | `<nome>.int.spec.ts` | `events.int.spec.ts` |
-| Tabelas e colunas | snake_case | `plan_events`, `occurred_at` |
-| Campos do contrato | camelCase | `occurredAt`, `nextCursor` |
+| Module files | `<domain>.<role>.ts` | `finance.service.ts` |
+| DTO | `<domain>-response.dto.ts` | `event-response.dto.ts` |
+| React components | PascalCase | `MonthCard.tsx` |
+| Engines and utilities | camelCase | `scenarios.ts`, `brLoan.ts` |
+| Engine tests | `<name>.test.ts` | `engine.test.ts` |
+| API tests | `<name>.spec.ts` | `health.spec.ts` |
+| Integration tests | `<name>.int.spec.ts` | `events.int.spec.ts` |
+| Tables and columns | snake_case | `plan_events`, `occurred_at` |
+| Contract fields | camelCase | `occurredAt`, `nextCursor` |
 
-A separação `.test.ts` / `.spec.ts` / `.int.spec.ts` não é estética: são três
-suites com dependências diferentes. `pnpm test` corre as duas primeiras e não
-precisa de nada; a terceira exige Docker. Misturá-las faria o comando mais
-comum falhar quando a base de dados não está a correr, escondendo a diferença
-entre «o código está errado» e «a base não está a correr».
+The `.test.ts` / `.spec.ts` / `.int.spec.ts` split is not cosmetic: they are
+three suites with different dependencies. `pnpm test` runs the first two and
+needs nothing; the third needs Docker. Mixing them would make the most common
+command fail when the database isn't running, hiding the difference between "the
+code is wrong" and "the database isn't running".
 
 ## Imports
 
-ESM com `NodeNext`. **Imports relativos levam `.js` explícito**, mesmo
-apontando para `.ts`:
+ESM with `NodeNext`. **Relative imports carry an explicit `.js`**, even when
+pointing at `.ts`:
 
 ```ts
 import { runCashflow } from "./engine.js";
 ```
 
-Não é opcional e não é um erro de digitação — é como o Node resolve ESM. O
-`tsconfig` do cliente usa resolução de bundler e perdoa a omissão; o da API
-não. Foi assim que doze ficheiros de `shared/finance/` apareceram sem extensão e
-só a API os apanhou.
+It is not optional and it is not a typo — it is how Node resolves ESM. The
+client's `tsconfig` uses bundler resolution and forgives the omission; the API's
+does not. That is how twelve files in `shared/finance/` showed up without an
+extension and only the API caught them.
 
-Aliases: `@shared/*` para `shared/`, `@/*` para `client/src/`. Nunca `../../..`.
+Aliases: `@shared/*` for `shared/`, `@/*` for `client/src/`. Never `../../..`.
 
-## Comentários
+## Comments
 
-Comentam-se **razões**, não mecânica.
+Comment **reasons**, not mechanics.
 
 ```ts
-// Mau: incrementa o contador
+// Bad: increments the counter
 counter++;
 
-// Bom: o limite é o tamanho da árvore — uma referência circular pára aqui
-// em vez de pendurar a interface.
+// Good: the limit is the size of the tree — a circular reference stops here
+// instead of hanging the interface.
 while (current && chain.length <= tree.length) {
 ```
 
-Vale sempre um comentário: uma guarda de segurança, uma fronteira de transação,
-um timeout, uma chave de idempotência, uma restrição de compatibilidade, e
-qualquer sítio onde o óbvio está errado.
+Always worth a comment: a security guard, a transaction boundary, a timeout, an
+idempotency key, a compatibility constraint, and any place where the obvious is
+wrong.
 
-Não vale: repetir a assinatura, explicar sintaxe, ou código morto comentado.
+Not worth it: repeating the signature, explaining syntax, or commented-out dead
+code.
 
-Um ficheiro complexo ganha um `.md` ao lado quando o contrato não cabe num
-comentário de topo. Uma pasta importante ganha um `README.md` com dono,
-dependências permitidas, pontos de entrada e onde estão os testes.
+A complex file gets a `.md` next to it when the contract doesn't fit in a top
+comment. An important folder gets a `README.md` with its owner, allowed
+dependencies, entry points and where the tests are.
 
-## Erros
+## Errors
 
-Um `AppError` com código estável, um handler final de quatro argumentos, e
-nada mais a escrever corpos de erro.
+An `AppError` with a stable code, a final four-argument handler, and nothing else
+writing error bodies.
 
-| Código | Estado | Quando |
+| Code | Status | When |
 | --- | --- | --- |
-| `VALIDATION_ERROR` | 400, 413, 415 | entrada recusada |
-| `UNAUTHORIZED` | 401 | sem sessão válida |
-| `FORBIDDEN` | 403 | com sessão, sem direito |
-| `NOT_FOUND` | 404 | rota ou recurso |
-| `CONFLICT` | 409 | violação de constraint conhecida |
-| `INTERNAL_ERROR` | 500 | tudo o resto |
+| `VALIDATION_ERROR` | 400, 413, 415 | input refused |
+| `UNAUTHORIZED` | 401 | no valid session |
+| `FORBIDDEN` | 403 | session, but no right |
+| `NOT_FOUND` | 404 | route or resource |
+| `CONFLICT` | 409 | known constraint violation |
+| `INTERNAL_ERROR` | 500 | everything else |
 
-Só um `AppError` atravessa com a sua mensagem. Qualquer outro erro vira 500
-genérico, com o diagnóstico só no log correlacionado. Nunca se confia no
-`status` nem na `message` de um erro arbitrário — é por aí que fogem detalhes
-internos.
+Only an `AppError` passes through with its message. Any other error becomes a
+generic 500, with the diagnosis only in the correlated log. Never trust the
+`status` or the `message` of an arbitrary error — that is how internal details
+leak.
 
-Violações de constraint mapeiam-se **pelo nome da constraint**, nunca pelo
-texto da mensagem do driver.
+Constraint violations are mapped **by the constraint name**, never by the text of
+the driver's message.
 
 ## Logs
 
-Pino. `console.*` não é registo aplicacional — é depuração que ficou esquecida.
+Pino. `console.*` is not application logging — it is debugging someone forgot.
 
-Redigir sempre: `authorization`, `cookie`, `password`, `token`. Nunca registar
-payloads crus de pedidos: num sistema que guarda finanças e conversas, o log
-passa a ser uma segunda cópia dos dados, sem os mesmos controlos.
+Always redact: `authorization`, `cookie`, `password`, `token`. Never log raw
+request payloads: in a system that holds finances and conversations, the log
+becomes a second copy of the data, without the same controls.
 
-## Propriedade
+## Ownership
 
-**Nenhuma query sem o dono no predicado.** Nem de leitura, nem de escrita, nem
-«só para contar».
+**No query without the owner in the predicate.** Not for reading, not for
+writing, not "just to count".
 
-Enquanto não houver autenticação, o ator vem de um middleware que lê um dono
-único de configuração. Quando a autenticação entrar, substitui-se esse
-middleware — e nenhum SQL muda. É esse o teste de que a regra foi respeitada:
-se a fatia de autenticação obrigar a mexer em repositórios, a regra foi
-quebrada algures.
+While there is no authentication, the actor comes from a middleware that reads a
+single owner from configuration. When authentication comes in, that middleware is
+replaced — and no SQL changes. That is the test that the rule was respected: if
+the authentication slice forces changes to repositories, the rule was broken
+somewhere.
 
-O dono nunca é projetado num DTO. Quem chama só vê o que é seu, por isso o
-campo não transporta informação e expõe o identificador.
+The owner is never projected in a DTO. Callers only see what is theirs, so the
+field carries no information and exposes the identifier.
 
-## Testes
+## Tests
 
-### SDD antes de TDD
+### SDD before TDD
 
-Antes do primeiro teste, a spec: propósito, atores, permissões, DTO de entrada
-e saída, estados, dados e migrações, garantias de falha, e os cenários
-numerados com identificador. Cada cenário vira um teste que cita o
-identificador no comentário.
+Before the first test, the spec: purpose, actors, permissions, input and output
+DTOs, states, data and migrations, failure guarantees, and the numbered scenarios
+with an identifier. Each scenario becomes a test that cites the identifier in its
+comment.
 
-### Red tem de ser provado
+### Red has to be proven
 
-Correr o teste antes de existir implementação e guardar o que falhou. **A
-asserção de comportamento tem de falhar pela razão certa.** Um módulo em falta,
-um erro de compilação, Docker em baixo ou uma base suja não são Red — são o
-teste a não ter corrido.
+Run the test before the implementation exists and keep what failed. **The
+behavior assertion has to fail for the right reason.** A missing module, a
+compile error, Docker down or a dirty database are not Red — they are the test
+not having run.
 
-Quando o comportamento já funciona, escreve-se um teste de caracterização e
-diz-se que é isso. Não se fabrica uma falha.
+When the behavior already works, write a characterization test and say that is
+what it is. Don't fabricate a failure.
 
-### Green é o mínimo
+### Green is the minimum
 
-A implementação mais pequena que faz passar o mesmo teste, sem enfraquecer a
-asserção, sem saltar o caminho triste, sem acrescentar dependências para
-contornar a falha.
+The smallest implementation that makes the same test pass, without weakening the
+assertion, without skipping the sad path, without adding dependencies to work
+around the failure.
 
-### O gate de integração
+### The integration gate
 
-PostgreSQL real, em Docker, local e no CI. **Nenhuma base alternativa conta** —
-nem SQLite, nem em memória, nem ORM simulado, nem a base da aplicação.
+Real PostgreSQL, in Docker, locally and in CI. **No alternative database
+counts** — not SQLite, not in-memory, not a mocked ORM, not the application's
+database.
 
 ```powershell
 pnpm test:db:up
@@ -170,43 +169,44 @@ pnpm test:integration
 pnpm test:db:down
 ```
 
-O alvo é validado antes de qualquer ligação: `NODE_ENV=test`,
-`DATABASE_URL_TEST` explícito, o porto do serviço Docker e o nome exacto da
-base. Um sufixo `_test` não prova nada — uma base de produção chamada
-`app_test` existiria e seria truncada pela suite. Ver `api/src/db/test-target.ts`.
+The target is validated before any connection: `NODE_ENV=test`, an explicit
+`DATABASE_URL_TEST`, the Docker service's port and the exact database name. A
+`_test` suffix proves nothing — a production database called `app_test` could
+exist and would be truncated by the suite. See `api/src/db/test-target.ts`.
 
-Se o Docker não estiver disponível, o gate reporta-se **bloqueado**. Não se
-substitui a base e não se declara verde.
+If Docker is not available, the gate is reported **blocked**. The database is not
+substituted and it is not declared green.
 
-### O que se testa
+### What gets tested
 
-| Regra | Caminho feliz | Caminho triste |
+| Rule | Happy path | Sad path |
 | --- | --- | --- |
-| Autenticação | sessão válida funciona | token errado, malformado, antigo, revogado |
-| Autorização | o dono lê e escreve | outro dono não vê nem altera; estado inalterado |
-| Validação | entrada válida, datas ISO | campos em falta, JSON partido, campo desconhecido |
-| Persistência | linhas e constraints certas | conflito conhecido, rollback sem escrita parcial |
-| Erros | erro conhecido cumpre o contrato | exceção inesperada dá 500 genérico |
+| Authentication | a valid session works | wrong, malformed, old, revoked token |
+| Authorization | the owner reads and writes | another owner neither sees nor changes; state unchanged |
+| Validation | valid input, ISO dates | missing fields, broken JSON, unknown field |
+| Persistence | the right rows and constraints | known conflict, rollback with no partial write |
+| Errors | a known error meets the contract | an unexpected exception gives a generic 500 |
 
-Para uma mutação recusada, provar que **nada mudou** — não basta o código de
-estado.
+For a refused mutation, prove that **nothing changed** — the status code is not
+enough.
 
-### Motores
+### Engines
 
-Os motores de `shared/` testam-se sem base de dados e sem rede. São puros.
+The engines in `shared/` are tested without a database and without a network.
+They are pure.
 
-Quando um valor por omissão muda, os testes históricos não podem partir: fixam
-o cenário da altura. É para isso que existe `shared/finance/fixtures.ts` — mudar
-`DEFAULT_ASSUMPTIONS` partiu 26 testes de uma vez antes de ele existir.
+When a default value changes, the historical tests must not break: they pin the
+scenario of the time. That is what `shared/finance/fixtures.ts` is for — changing
+`DEFAULT_ASSUMPTIONS` broke 26 tests at once before it existed.
 
-**Nenhum teste lê `defaults.ts`.** Os cenários congelados estão em `fixtures.ts`
-com valores literais, e a semente da aplicação pode ser substituída sem tocar
-num teste. Isto não é arrumação: a semente de hoje são factos reais de uma
-pessoa e tem de sair — [`dados-pessoais.md`](dados-pessoais.md).
+**No test reads `defaults.ts`.** The frozen scenarios are in `fixtures.ts` with
+literal values, and the application's seed can be replaced without touching a
+test. This is not tidiness: today's seed is one person's real facts and has to
+go — [`dados-pessoais.md`](dados-pessoais.md).
 
 ## Commits
 
-Conventional Commits, em inglês:
+Conventional Commits, in English:
 
 ```
 feat(finance): add scenario wizard
@@ -216,43 +216,43 @@ refactor(plan): extract the surface builder
 test(events): cover the swallowed-decision guard
 ```
 
-O histórico tem uma faixa de mensagens em português, de quando o projeto tinha
-um autor só. Não se reescreve — reescrever o histórico para arrumar a prosa é
-trocar um incómodo por um risco. Daqui para a frente, inglês.
+The history has a stretch of messages in Portuguese, from when the project had a
+single author. It is not rewritten — rewriting history to tidy up the prose is
+trading an annoyance for a risk. From here on, English.
 
-Ramo principal e ramos de funcionalidade. Sem Git Flow — ver
-[ADR-008](decisions.md).
+Main branch and feature branches. No Git Flow — see [ADR-008](decisions.md).
 
-## O que não fazer
+## What not to do
 
-- Repositórios genéricos que espelham a ORM.
-- Contentor de injeção de dependências, barramento de eventos, CQRS.
-- Classes com `.execute()` para operações simples.
-- Abstrair antes do segundo caso real.
-- DTO reaproveitado como payload de insert.
-- `float` para dinheiro. Cêntimos, como inteiro.
-- Listas sem limite e sem ordenação.
-- Uma transação com um pedido HTTP lá dentro.
+- Generic repositories that mirror the ORM.
+- A dependency injection container, an event bus, CQRS.
+- Classes with `.execute()` for simple operations.
+- Abstracting before the second real case.
+- A DTO reused as an insert payload.
+- `float` for money. Cents, as an integer.
+- Lists with no limit and no ordering.
+- A transaction with an HTTP request inside it.
 
 
-## Diagramas
+## Diagrams
 
-Os diagramas da documentação são **PNG gerados por código**, em
-`scripts/diagrams.py`, e gravados em `docs/atlas/diagrams/`.
+The documentation's diagrams are **PNGs generated by code**, in
+`scripts/diagrams.py`, and saved in `docs/atlas/diagrams/`.
 
     python -I scripts/diagrams.py
 
-Não se desenham à mão numa ferramenta externa. A razão é a mesma que leva a
-paleta da arte a ser extraída do atlas em vez de escrita à mão: um desenho
-mantido à parte fica desactualizado em silêncio no dia em que a arquitetura
-muda, e a partir daí há duas versões sem ninguém saber qual é a verdadeira.
-Sendo código, o diagrama vive ao lado do que descreve e corrigi-lo é uma linha.
+They are not drawn by hand in an external tool. The reason is the same one that
+makes the art palette be extracted from the atlas instead of written by hand: a
+drawing kept separately goes out of date silently the day the architecture
+changes, and from then on there are two versions and nobody knows which is the
+true one. Being code, the diagram lives next to what it describes and fixing it
+is one line.
 
-Duas regras para quem os mexer:
+Two rules for whoever touches them:
 
-- **a cor diz o que está provado.** Verde é exercido por testes; laranja é
-  escrito e nunca exercido. Um diagrama que esconda essa diferença mente por
-  omissão, e é precisamente a distinção que este projeto faz em todo o lado;
-- **sem dependências novas.** Usa-se o PIL, que já cá estava. Desenha-se ao
-  dobro e reduz-se, para as arestas saírem suaves sem depender do antialiasing
-  de texto do sistema.
+- **color says what is proven.** Green is exercised by tests; orange is written
+  and never exercised. A diagram that hides that difference lies by omission, and
+  it is precisely the distinction this project makes everywhere;
+- **no new dependencies.** PIL, which was already here, is used. Draw at double
+  size and scale down, so the edges come out smooth without depending on the
+  system's text antialiasing.

@@ -1,114 +1,115 @@
-# ATLAS — arquitetura e padrões
+# ATLAS — architecture and standards
 
-Esta aplicação financeira é o **primeiro módulo do ATLAS**, não um projeto
-isolado. Estes documentos fixam a arquitetura, a stack e os padrões de código
-que valem para o sistema inteiro.
+> **Archive.** These are the original design docs, written when the project was
+> called ATLAS, translated from Portuguese. The current docs are in
+> [`docs/magrathea/`](../magrathea/README.md).
 
-**Entra-se por aqui:** [`braindump.md`](braindump.md) diz o que é e porquê;
-[`sdd.md`](sdd.md) diz o que se construiu e como se trabalha. São os dois
-curtos, e juntos chegam para um integrante novo começar. Os dois estão em inglês.
+This financial application is the **first module of ATLAS**, not a standalone
+project. These documents set the architecture, the stack and the code standards
+that hold for the whole system.
 
-| Documento | O que fixa |
+**Start here:** [`braindump.md`](braindump.md) says what it is and why;
+[`sdd.md`](sdd.md) says what was built and how the work is done. Both are short,
+and together they are enough for a new member to start.
+
+| Document | What it sets |
 | --- | --- |
-| [`braindump.md`](braindump.md) | a intenção, os quatro princípios que o código obriga, e o que não se constrói |
-| [`sdd.md`](sdd.md) | a spec do sistema: atores, dados, contrato, garantias de falha, cenários |
-| [`decisions.md`](decisions.md) | as oito decisões que definem o projeto, com a razão e o custo de cada uma |
-| [`architecture.md`](architecture.md) | estrutura de pastas, fronteiras, modelo de dados, camada cognitiva, simulação |
-| [`stack.md`](stack.md) | versões fixadas, e o que ficou de fora com o porquê |
-| [`conventions.md`](conventions.md) | nomes, imports, erros, logs, testes, commits |
-| [`lobby.md`](lobby.md) | a interface: o lobby como forma da aplicação, os lugares, as fases |
-| [`dados-pessoais.md`](dados-pessoais.md) | o que é dado real, e o que tem de sair antes do repositório partilhado |
+| [`braindump.md`](braindump.md) | the intent, the four principles the code enforces, and what is not built |
+| [`sdd.md`](sdd.md) | the system spec: actors, data, contract, failure guarantees, scenarios |
+| [`decisions.md`](decisions.md) | the decisions that define the project, with the reason and cost of each |
+| [`architecture.md`](architecture.md) | folder structure, boundaries, data model, cognitive layer, simulation |
+| [`stack.md`](stack.md) | pinned versions, and what was left out and why |
+| [`conventions.md`](conventions.md) | names, imports, errors, logs, tests, commits |
+| [`lobby.md`](lobby.md) | the interface: the lobby as the shape of the application, the places, the phases |
+| [`dados-pessoais.md`](dados-pessoais.md) | what is real data, and what has to go before the shared repository |
 
-## As fontes, e o que vale cada uma
+## The sources, and what each is worth
 
-| Fonte | Autoridade | Uso |
+| Source | Authority | Use |
 | --- | --- | --- |
-| [**Brain dump**](braindump.md) | a intenção do autor | fonte de verdade em arquitetura e princípios |
-| **Norma Protel** `scalable-node-rest` | obrigatória | estrutura, contrato, auth, SDD/TDD, gate Docker |
-| **PRD Final** (PDF) | visão de produto | modelo de domínio, UX, World Engine, agentes |
-| **Protótipo** (zip) | referência | mostra o que tentar e o que evitar |
+| [**Brain dump**](braindump.md) | the author's intent | source of truth for architecture and principles |
+| **Protel standard** `scalable-node-rest` | mandatory | structure, contract, auth, SDD/TDD, Docker gate |
+| **Final PRD** (PDF) | product vision | domain model, UX, World Engine, agents |
+| **Prototype** (zip) | reference | shows what to try and what to avoid |
 
-O PRD diverge do brain dump em tudo o que decide infraestrutura: pede
-microserviços, Kubernetes, Neo4j, MongoDB, Pinecone e Kafka — para um
-utilizador. O brain dump diz o contrário, com razão explícita. Onde divergem,
-vale o brain dump, e a divergência fica registada em `decisions.md`.
+The PRD diverges from the brain dump on everything that decides infrastructure:
+it asks for microservices, Kubernetes, Neo4j, MongoDB, Pinecone and Kafka — for
+one user. The brain dump says the opposite, with an explicit reason. Where they
+diverge, the brain dump wins, and the divergence is recorded in `decisions.md`.
 
-## O resumo, em oito linhas
+## The summary, in nine lines
 
-1. Um monólito modular, não microserviços.
-2. Uma base de dados: PostgreSQL com pgvector.
-3. REST com OpenAPI 3.1, não tRPC.
-4. Sessões Bearer opacas, não JWT.
-5. Tabelas por domínio sobre um núcleo comum, não um objeto genérico.
-6. O cálculo é determinístico e testado; o LLM interpreta e explica.
-7. Local-first, com a fronteira do modelo isolada atrás de duas operações.
-8. SDD → TDD com Red provado, e PostgreSQL real em Docker no gate.
-9. A interface é um lobby habitável, não um painel de controlo.
+1. A modular monolith, not microservices.
+2. One database: PostgreSQL with pgvector.
+3. REST with OpenAPI 3.1, not tRPC.
+4. Opaque Bearer sessions, not JWT.
+5. Per-domain tables over a common core, not a generic object.
+6. Computation is deterministic and tested; the LLM interprets and explains.
+7. Local-first, with the model boundary isolated behind two operations.
+8. SDD → TDD with Red proven, and real PostgreSQL in Docker at the gate.
+9. The interface is a livable lobby, not a control panel.
 
-## Onde está o projeto hoje
+## Where the project is today
 
-**Feito e verificado (458 testes, sem dependências externas):**
+**Done and verified (458 tests, no external dependencies):**
 
-- Motor financeiro puro em `shared/finance/` — projeção de 66 meses,
-  estratégias, empréstimos, cenários, assistente de decisão e superfície de
-  sensibilidade.
-- API em `api/` na estrutura da norma: composição sem `listen()`, handler de
-  erros de quatro argumentos, Pino com redação, OpenAPI 3.1 válido.
-- **Autenticação**: sessões Bearer opacas, resumo SHA-256 em vez do token,
-  bcrypt com custo 10, limite da palavra-passe em bytes. O `resolveActor`
-  desapareceu — e nenhum SQL mudou, que era o teste de que a propriedade
-  estava bem posta desde o início.
-- Módulo de eventos, agora protegido por sessão real.
-- **Núcleo de entidades e relações**: o grafo dentro do Postgres. `entities` e
-  `relations`, travessia recursiva com limite de profundidade, e a composição
-  de caminhos num motor puro — `shared/graph/chains.ts`, 25 testes sem base de
-  dados, porque a regra do ciclo e o produto dos pesos são justamente as partes
-  onde um erro não dá erro, dá uma resposta errada com boa aparência.
-- **O fold do registo**: `shared/finance/fold.ts` transforma eventos no estado
-  do plano e o estado em eventos. A segunda direção é a migração do
-  `localStorage`, e a propriedade que a torna segura — `estado → eventos →
-  fold → estado` — é verificável sem base de dados. `GET /plan/state` serve o
-  estado dobrado; as escritas continuam a entrar só em `POST /events`.
-- O vocabulário de eventos passou de 5 para 11 tipos. A migração mostrou que o
-  cliente guardava cinco coisas que nenhum evento sabia dizer, e migrar assim
-  perdia-as em silêncio.
-- **Memória vetorial**: `documents` e `chunks` com `pgvector`, divisão em
-  pedaços num motor puro, ingestão numa transação com a chamada ao modelo fora
-  dela, e busca por similaridade filtrada pelo modelo que gerou os vetores — a
-  coluna `model` é um predicado e não uma nota.
-- **A fronteira do modelo** (ADR-007): a interface `LanguageModel` com duas
-  operações, o adaptador do Ollama, e a guarda que verifica a contagem e a
-  dimensão antes de emparelhar um vetor com um pedaço. O adaptador pede um
-  texto por pedido: com os vetores noutra ordem nada falha, a busca responde com
-  confiança, e os embeddings são imutáveis.
-- **Recuperação híbrida**: `GET /memory/recall` responde à pergunta para que o
-  sistema foi construído — «o livro que li em março levou a quê?». A busca
-  vetorial encontra a porta de entrada, o grafo diz para onde foi, e a
-  ordenação é `similaridade × força × 0,7^saltos`. O 0,7 é uma calibração com
-  nome e com dois testes a prendê-la.
-- Cliente React com o simulador mês a mês e o assistente de decisão, ainda com
-  o plano em `localStorage` — a troca para a API espera que o gate consiga
-  provar o endpoint.
+- Pure finance engine in `shared/finance/` — 66-month projection, strategies,
+  loans, scenarios, decision wizard and sensitivity surface.
+- API in `api/` in the standard's structure: composition without `listen()`,
+  four-argument error handler, Pino with redaction, valid OpenAPI 3.1.
+- **Authentication**: opaque Bearer sessions, a SHA-256 digest instead of the
+  token, bcrypt at cost 10, password limit in bytes. `resolveActor` is gone — and
+  no SQL changed, which was the test that ownership was set up right from the
+  start.
+- Events module, now protected by a real session.
+- **Entities and relations core**: the graph inside Postgres. `entities` and
+  `relations`, recursive traversal with a depth limit, and path composition in a
+  pure engine — `shared/graph/chains.ts`, 25 tests without a database, because
+  the cycle rule and the product of weights are exactly the parts where a mistake
+  doesn't raise an error, it gives a wrong answer that looks fine.
+- **The fold of the log**: `shared/finance/fold.ts` turns events into the plan
+  state and the state into events. The second direction is the `localStorage`
+  migration, and the property that makes it safe — `state → events → fold →
+  state` — can be checked without a database. `GET /plan/state` serves the folded
+  state; writes still come in only through `POST /events`.
+- The event vocabulary went from 5 to 11 types. The migration showed that the
+  client kept five things no event could express, and migrating like that lost
+  them silently.
+- **Vector memory**: `documents` and `chunks` with `pgvector`, chunking in a pure
+  engine, ingestion in a transaction with the model call outside it, and
+  similarity search filtered by the model that generated the vectors — the
+  `model` column is a predicate, not a note.
+- **The model boundary** (ADR-007): the `LanguageModel` interface with two
+  operations, the Ollama adapter, and the guard that checks the count and the
+  dimension before pairing a vector with a chunk. The adapter sends one text per
+  request: with the vectors in another order nothing fails, search answers with
+  confidence, and embeddings are immutable.
+- **Hybrid recall**: `GET /memory/recall` answers the question the system was
+  built for — "the book I read in March led to what?". Vector search finds the
+  way in, the graph says where it went, and the ranking is
+  `similarity × strength × 0.7^hops`. The 0.7 is a named calibration with two
+  tests pinning it.
+- React client with the month-by-month simulator and the decision wizard, still
+  with the plan in `localStorage` — switching to the API waits for the gate to be
+  able to prove the endpoint.
 
-**Escrito mas nunca executado:**
+**Written but never run:**
 
-- `auth.int.spec.ts`, `events.int.spec.ts` e `entities.int.spec.ts`. O gate
-  de integração está
-  bloqueado — o Docker Desktop não alcança a sua própria VM
-  (`no route to host` para 192.168.65.7:2375). Detalhe em
-  `api/docs/testing.md`. Os três módulos **não** estão prontos para uma etapa
-  de aplicação.
+- `auth.int.spec.ts`, `events.int.spec.ts` and `entities.int.spec.ts`. The
+  integration gate is blocked — Docker Desktop can't reach its own VM
+  (`no route to host` for 192.168.65.7:2375). Detail in `api/docs/testing.md`.
+  The three modules are **not** ready for an application stage.
 
-**A seguir, por ordem:**
+**Next, in order:**
 
-1. Correr o gate de integração assim que o Docker voltar. São cinco suites, e
-   a de memória precisa também de um Ollama a correr para ser exercida contra
-   um modelo real — os testes usam um modelo determinístico.
-2. Trocar o `PlanContext` do `localStorage` para a API — a peça que falta é o
-   cliente, e só faz sentido depois de o gate provar `GET /plan/state`.
-3. **O lobby** (ADR-009): o cliente inteiro passa a ser um espaço habitável e as
-   onze páginas desaparecem. Cinco fases em [`lobby.md`](lobby.md), nenhuma
-   delas dependente do Docker.
-4. Servidor MCP: a porta por onde uma interface externa fala com o segundo
-   cérebro. É também o primeiro chamador do `complete`, que existe desde a
-   fatia da memória e ainda não interpreta nada.
+1. Run the integration gate as soon as Docker is back. There are five suites,
+   and the memory one also needs a running Ollama to be exercised against a real
+   model — the tests use a deterministic model.
+2. Switch `PlanContext` from `localStorage` to the API — the missing piece is the
+   client, and it only makes sense after the gate proves `GET /plan/state`.
+3. **The lobby** (ADR-009): the whole client becomes a livable space and the
+   eleven pages disappear. Five phases in [`lobby.md`](lobby.md), none of them
+   dependent on Docker.
+4. MCP server: the door through which an external interface talks to the second
+   brain. It is also the first caller of `complete`, which has existed since the
+   memory slice and doesn't interpret anything yet.

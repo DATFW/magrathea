@@ -1,112 +1,112 @@
-# Arquitetura do ATLAS
+# ATLAS architecture
 
-As razões de cada escolha estão em [`decisions.md`](decisions.md). Este
-documento descreve o que se constrói, não porquê se descartou o resto.
+The reasons for each choice are in [`decisions.md`](decisions.md). This document
+describes what gets built, not why the rest was discarded.
 
-## O que o ATLAS é
+## What ATLAS is
 
-Uma aplicação que guarda factos sobre a vida de uma pessoa, liga-os entre
-domínios, e deixa simular decisões antes de as tomar.
+An application that keeps facts about a person's life, links them across
+domains, and lets them simulate decisions before making them.
 
-O que o distingue de um Notion ou de um gestor de tarefas não é a interface: é
-que o contexto se acumula e é consultável. A pergunta que o sistema existe para
-responder não é *«quanto gastei em livros?»* — é *«o livro que li em março
-levou a quê?»*.
+What sets it apart from a Notion or a task manager is not the interface: it is
+that context accumulates and can be queried. The question the system exists to
+answer is not *"how much did I spend on books?"* — it is *"the book I read in
+March led to what?"*.
 
-![A arquitetura do ATLAS](diagrams/arquitetura.png)
+![The ATLAS architecture](diagrams/arquitetura.png)
 
-> Os diagramas são desenhados por `scripts/diagrams.py` e vivem em
-> `diagrams/`. São código e não ficheiros de uma ferramenta de desenho, pela
-> mesma razão que a paleta da arte é extraída do atlas em vez de escrita à mão:
-> um desenho feito à parte fica desactualizado em silêncio, e depois ninguém
-> sabe dizer qual das duas versões é a verdadeira.
+> The diagrams are drawn by `scripts/diagrams.py` and live in `diagrams/`. They
+> are code and not files from a drawing tool, for the same reason the art
+> palette is extracted from the atlas instead of written by hand: a drawing made
+> separately goes out of date silently, and then nobody can say which of the two
+> versions is the true one.
 
-## Direção arquitetural
+## Architectural direction
 
-**Um monólito modular.** Um processo, um banco de dados, módulos com fronteiras
-explícitas. Um worker separado quando houver trabalho assíncrono real.
+**A modular monolith.** One process, one database, modules with explicit
+boundaries. A separate worker when there is real asynchronous work.
 
 ```
 atlas/
 ├── api/
 │   ├── src/
-│   │   ├── app.ts                  composição Express; sem listen()
-│   │   ├── server.ts               arranque e paragem do processo
-│   │   ├── worker.ts               jobs, quando existirem
-│   │   ├── config/                 ambiente, lido uma vez
+│   │   ├── app.ts                  Express composition; no listen()
+│   │   ├── server.ts               process start and stop
+│   │   ├── worker.ts               jobs, when they exist
+│   │   ├── config/                 environment, read once
 │   │   ├── db/
-│   │   │   ├── schema/             um ficheiro por domínio
+│   │   │   ├── schema/             one file per domain
 │   │   │   ├── client.ts           pool
-│   │   │   └── test-target.ts      guarda do alvo de testes
-│   │   ├── errors/                 AppError + handler de 4 argumentos
-│   │   ├── logging/                Pino, com credenciais redigidas
-│   │   ├── middlewares/            sessão, ator, limites de transporte
+│   │   │   └── test-target.ts      test target guard
+│   │   ├── errors/                 AppError + 4-argument handler
+│   │   ├── logging/                Pino, with credentials redacted
+│   │   ├── middlewares/            session, actor, transport limits
 │   │   ├── intelligence/
-│   │   │   ├── language-model.ts   a interface; duas operações
-│   │   │   ├── ollama.ts           implementação local
-│   │   │   ├── remote.ts           implementação HTTP
-│   │   │   └── router.ts           escolhe por tarefa
-│   │   ├── memory/                 (construído em modules/memory)
-│   │   │   ├── ingest.ts           documento → chunks → vetores
-│   │   │   ├── retrieve.ts         busca por similaridade + relações
-│   │   │   └── graph.ts            recuperação por relações (ver modules/entities)
+│   │   │   ├── language-model.ts   the interface; two operations
+│   │   │   ├── ollama.ts           local implementation
+│   │   │   ├── remote.ts           HTTP implementation
+│   │   │   └── router.ts           picks per task
+│   │   ├── memory/                 (built in modules/memory)
+│   │   │   ├── ingest.ts           document → chunks → vectors
+│   │   │   ├── retrieve.ts         similarity search + relations
+│   │   │   └── graph.ts            retrieval by relations (see modules/entities)
 │   │   └── modules/
 │   │       ├── auth/
-│   │       ├── entities/            núcleo comum + relações
+│   │       ├── entities/            common core + relations
 │   │       ├── finance/
 │   │       ├── knowledge/
-│   │       ├── memory/              documentos, pedaços, busca vetorial
-│   │       ├── plan/                projeção: o fold do registo
+│   │       ├── memory/              documents, chunks, vector search
+│   │       ├── plan/                projection: the fold of the log
 │   │       ├── projects/
 │   │       ├── routine/
 │   │       └── simulation/
-│   ├── drizzle/                    migrações SQL versionadas
+│   ├── drizzle/                    versioned SQL migrations
 │   ├── docs/                       openapi.yaml, specs, runbooks
 │   └── tests/
 ├── client/                         React + Vite
-├── shared/                         motores puros, usados pelos dois
-│   ├── finance/                    motor, cenários, assistente, superfície
-│   ├── graph/                      composição de caminhos e deteção de ciclos
-│   ├── memory/                     pedaços, e a combinação com o grafo
-│   └── <domínio>/                  um por domínio com cálculo próprio
-└── docs/atlas/                     estes documentos
+├── shared/                         pure engines, used by both
+│   ├── finance/                    engine, scenarios, wizard, surface
+│   ├── graph/                      path composition and cycle detection
+│   ├── memory/                     chunks, and the combination with the graph
+│   └── <domain>/                   one per domain with its own computation
+└── docs/atlas/                     these documents
 ```
 
-Cada módulo tem a mesma anatomia:
+Every module has the same anatomy:
 
 ```
-modules/<domínio>/
-├── <domínio>.routes.ts           método, caminho, middleware
-├── <domínio>.controller.ts       valida a entrada, chama o serviço, mapeia DTO
-├── <domínio>.schemas.ts          Zod de tudo o que é consumido
-├── <domínio>.service.ts          política, propriedade, transações
-├── <domínio>.repository.ts       Drizzle; nenhuma query sem o dono
-├── <domínio>-response.dto.ts     projeção pública, sem I/O
-└── <domínio>.md                  contrato, invariantes, o que não fazer
+modules/<domain>/
+├── <domain>.routes.ts           method, path, middleware
+├── <domain>.controller.ts       validates input, calls the service, maps the DTO
+├── <domain>.schemas.ts          Zod for everything consumed
+├── <domain>.service.ts          policy, ownership, transactions
+├── <domain>.repository.ts       Drizzle; no query without the owner
+├── <domain>-response.dto.ts     public projection, no I/O
+└── <domain>.md                  contract, invariants, what not to do
 ```
 
-## Fronteiras
+## Boundaries
 
-| Camada | Sabe de | Nunca sabe de |
+| Layer | Knows about | Never knows about |
 | --- | --- | --- |
-| Rotas | método, caminho, middleware | SQL, política |
-| Controlador | Zod, DTO, códigos de estado | SQL, decisões de negócio |
-| Serviço | política, propriedade, transações | Express, serialização |
-| Repositório | Drizzle, predicados, projeções | HTTP, DTO |
-| DTO | a forma pública | I/O, permissões |
-| Motor (`shared/`) | matemática do domínio | React, Express, base de dados |
-| Inteligência | a interface `LanguageModel` | regras de domínio |
+| Routes | method, path, middleware | SQL, policy |
+| Controller | Zod, DTO, status codes | SQL, business decisions |
+| Service | policy, ownership, transactions | Express, serialization |
+| Repository | Drizzle, predicates, projections | HTTP, DTO |
+| DTO | the public shape | I/O, permissions |
+| Engine (`shared/`) | domain math | React, Express, database |
+| Intelligence | the `LanguageModel` interface | domain rules |
 
-A regra que mantém isto de pé: **`shared/` não importa nada de `api/` nem de
-`client/`.** É o que permite ao mesmo motor correr no browser e no servidor, e
-aos testes do motor não precisarem de base de dados.
+The rule that keeps this standing: **`shared/` imports nothing from `api/` or
+`client/`.** That is what lets the same engine run in the browser and on the
+server, and lets the engine tests run without a database.
 
-## Modelo de dados
+## Data model
 
-### Núcleo comum e tabelas por domínio
+### Common core and per-domain tables
 
-Toda a entidade tem um núcleo — identidade, dono, tipo, timestamps — e uma
-tabela própria com as suas colunas e as suas constraints.
+Every entity has a core — identity, owner, type, timestamps — and its own table
+with its columns and its constraints.
 
 ```sql
 create table entities (
@@ -134,12 +134,12 @@ create table investments (
 );
 ```
 
-O núcleo é o que torna possível ligar domínios sem os conhecer. As tabelas
-próprias são o que torna possível exigir que um investimento tenha montante.
+The core is what makes it possible to link domains without knowing them. The own
+tables are what make it possible to require an investment to have an amount.
 
-Dinheiro em cêntimos, como inteiro. Nunca `float`.
+Money in cents, as an integer. Never `float`.
 
-### Relações: o grafo dentro do Postgres
+### Relations: the graph inside Postgres
 
 ```sql
 create table relations (
@@ -158,8 +158,8 @@ create index relations_source_idx on relations (user_id, source_id);
 create index relations_target_idx on relations (user_id, target_id);
 ```
 
-A cadeia do PRD — livro → nota → projeto → estudo → promoção → investimento —
-é uma travessia recursiva:
+The PRD's chain — book → note → project → study → promotion → investment — is a
+recursive traversal:
 
 ```sql
 with recursive chain as (
@@ -174,25 +174,25 @@ with recursive chain as (
 select * from chain;
 ```
 
-O limite de profundidade não é opcional. Sem ele, um ciclo — e vai haver
-ciclos — corre para sempre. O limite fica **na** recursão: filtrá-lo depois não
-é a mesma coisa, porque a recursão já teria corrido.
+The depth limit is not optional. Without it, a cycle — and there will be cycles —
+runs forever. The limit goes **in** the recursion: filtering it afterwards is not
+the same thing, because the recursion would already have run.
 
-A base de dados responde o que é alcançável; a composição dos caminhos — o
-produto dos pesos, a deteção de ciclos, o tecto de cadeias e a ordenação — é um
-motor puro em `shared/graph/chains.ts`, com os seus testes a correr sem Docker.
-Está construído: ver [`entities.md`](../../api/src/modules/entities/entities.md).
+The database answers what is reachable; composing the paths — the product of the
+weights, cycle detection, the cap on chains and the ordering — is a pure engine
+in `shared/graph/chains.ts`, with its tests running without Docker. It is built:
+see [`entities.md`](../../api/src/modules/entities/entities.md).
 
-### Eventos
+### Events
 
-O que acontece fica registado como facto imutável, não como alteração de
-estado. Já existe em `api/src/db/schema.ts` para o plano financeiro, e
-generaliza para os outros domínios com a mesma forma: `seq` como ordem total,
-`occurred_at` separado de `recorded_at`, payload validado antes de entrar.
+What happens is recorded as an immutable fact, not as a change of state. It
+already exists in `api/src/db/schema.ts` for the financial plan, and it
+generalizes to the other domains with the same shape: `seq` as the total order,
+`occurred_at` separate from `recorded_at`, payload validated before it goes in.
 
-Uma correção é um evento novo. Nunca um `UPDATE`.
+A correction is a new event. Never an `UPDATE`.
 
-### Memória vetorial
+### Vector memory
 
 ```sql
 create table chunks (
@@ -202,36 +202,36 @@ create table chunks (
   position      integer not null,
   content       text not null,
   embedding     vector(768) not null,
-  model         text not null,          -- qual modelo gerou este vetor
+  model         text not null,          -- which model generated this vector
   created_at    timestamptz not null default now()
 );
 create index chunks_embedding_idx on chunks
   using hnsw (embedding vector_cosine_ops);
 ```
 
-A coluna `model` existe porque vetores de modelos diferentes não são
-comparáveis. Sem ela, trocar de modelo de embeddings corrompe a busca em
-silêncio — os resultados continuam a aparecer, apenas deixam de fazer sentido.
+The `model` column exists because vectors from different models are not
+comparable. Without it, switching embedding model corrupts search silently — the
+results keep appearing, they just stop making sense.
 
-E não basta a coluna existir: a busca **filtra** por ela. Está construído, com
-o `documents` ao lado e a divisão em pedaços num motor puro — ver
+And the column existing is not enough: search **filters** on it. It is built,
+with `documents` beside it and the chunking in a pure engine — see
 [`memory.md`](../../api/src/modules/memory/memory.md).
 
-## A camada cognitiva
+## The cognitive layer
 
-![O ciclo cognitivo](diagrams/ciclo-cognitivo.png)
+![The cognitive cycle](diagrams/ciclo-cognitivo.png)
 
 ```
-pedido
+request
   │
-  ├─ interpretar      LLM: o que é que isto quer?
-  ├─ recuperar        memória: vetores + relações + registos
-  ├─ calcular         motor puro: o número
-  └─ explicar         LLM: o que é que o número quer dizer
+  ├─ interpret      LLM: what does this want?
+  ├─ retrieve       memory: vectors + relations + records
+  ├─ compute        pure engine: the number
+  └─ explain        LLM: what does the number mean
 ```
 
-O LLM aparece nas pontas. O meio é determinístico e testado. Um módulo de
-domínio nunca importa um SDK de fornecedor — fala com `LanguageModel`:
+The LLM shows up at the ends. The middle is deterministic and tested. A domain
+module never imports a vendor SDK — it talks to `LanguageModel`:
 
 ```ts
 export interface LanguageModel {
@@ -240,70 +240,70 @@ export interface LanguageModel {
 }
 ```
 
-Duas operações. Cada operação acrescentada é uma amarra ao fornecedor que a
-inspirou.
+Two operations. Each operation added is a tie to the vendor that inspired it.
 
-Está construído: a interface, o adaptador do Ollama, e a guarda que verifica a
-contagem e a dimensão antes de alguém emparelhar um vetor com um pedaço. O
-adaptador pede um texto por pedido — com os vetores noutra ordem, nada falha, a
-busca continua a responder com confiança, e os embeddings são imutáveis.
+It is built: the interface, the Ollama adapter, and the guard that checks the
+count and the dimension before anyone pairs a vector with a chunk. The adapter
+sends one text per request — with the vectors in another order, nothing fails,
+search keeps answering with confidence, and embeddings are immutable.
 
-## Simulação
+## Simulation
 
-A parte mais madura do sistema, porque já está construída e testada:
+The most mature part of the system, because it is already built and tested:
 
-| Peça | Onde | O que faz |
+| Piece | Where | What it does |
 | --- | --- | --- |
-| Motor | `shared/finance/engine.ts` | projeta 66 meses; 99 testes contra a folha original |
-| Decisões | `shared/finance/scenarios.ts` | árvore, fold da raiz à folha, métricas, ranking |
-| Assistente | `shared/finance/wizard.ts` | uma pergunta de cada vez, com o efeito ao lado |
-| Fold | `shared/finance/fold.ts` | eventos → estado do plano, e o inverso para a migração |
-| Sensibilidade | `shared/finance/surface.ts` | duas entradas → uma saída, com a linha de equilíbrio |
+| Engine | `shared/finance/engine.ts` | projects 66 months; 99 tests against the original spreadsheet |
+| Decisions | `shared/finance/scenarios.ts` | tree, fold from root to leaf, metrics, ranking |
+| Wizard | `shared/finance/wizard.ts` | one question at a time, with its effect beside it |
+| Fold | `shared/finance/fold.ts` | events → plan state, and the reverse for the migration |
+| Sensitivity | `shared/finance/surface.ts` | two inputs → one output, with the break-even line |
 
-A forma generaliza: um domínio simulável precisa de um estado, de decisões que
-o transformam, e de métricas comparáveis. A Time Capsule do PRD é esta
-estrutura com mais domínios e uma interface diferente — não um sistema novo.
+The shape generalizes: a simulable domain needs a state, decisions that transform
+it, and comparable metrics. The PRD's Time Capsule is this structure with more
+domains and a different interface — not a new system.
 
-Duas coisas que a implementação atual já ensinou, e que valem para qualquer
-domínio:
+Two things the current implementation has already taught, which hold for any
+domain:
 
-**Um facto registado não pode ser simulado.** `swallowedByActuals` existe
-porque um cenário que mexe dinheiro num mês já reconciliado vê a sua decisão
-apagada pelo extrato — e sobe ao topo do ranking com um número certo e uma
-conclusão errada. Qualquer domínio com reconciliação vai ter este problema.
+**A recorded fact cannot be simulated.** `swallowedByActuals` exists because a
+scenario that moves money in a month already reconciled sees its decision erased
+by the bank statement — and rises to the top of the ranking with a right number
+and a wrong conclusion. Any domain with reconciliation will have this problem.
 
-**A métrica satura.** O saldo mínimo nunca passa do pior saldo real já
-registado, porque um mês fechado é um facto. Uma métrica que satura não é um
-defeito, mas quem lê precisa de saber onde está o teto.
+**The metric saturates.** The minimum balance never goes above the worst real
+balance already recorded, because a closed month is a fact. A metric that
+saturates is not a defect, but whoever reads it needs to know where the ceiling
+is.
 
-## Transações e efeitos
+## Transactions and effects
 
-Hoje não há nenhuma: acrescentar um evento é uma linha.
+Today there are none: appending an event is one row.
 
-A primeira fronteira real chega com as projeções — ler um intervalo de eventos
-e gravar um snapshot derivado tem de ser uma transação, ou um append
-concorrente produz um snapshot que não corresponde a estado nenhum.
+The first real boundary comes with projections — reading a range of events and
+writing a derived snapshot has to be a transaction, or a concurrent append
+produces a snapshot that matches no state at all.
 
-Efeitos externos (enviar, publicar, chamar uma API de terceiros) ficam fora da
-transação e são registados como eventos com o seu próprio estado. Uma transação
-não pode ter um pedido HTTP lá dentro.
+External effects (sending, publishing, calling a third-party API) stay outside
+the transaction and are recorded as events with their own state. A transaction
+cannot have an HTTP request inside it.
 
-## Como nasce um domínio
+## How a domain is born
 
-1. **Spec** em `api/docs/specs/<domínio>.md`: propósito, atores, permissões,
-   DTO de entrada e saída, estados, dados e migrações, garantias de falha, e os
-   cenários numerados.
-2. **OpenAPI** atualizado no mesmo passo. O contrato faz parte da spec.
-3. **Teste** do primeiro cenário. Correr e **provar o Red** — a asserção de
-   comportamento tem de falhar pela razão certa. Um módulo em falta ou um erro
-   de compilação não é Red.
-4. **Migração**, schema Drizzle, repositório com o dono em todos os predicados.
-5. **Serviço**, controlador, rotas — o mínimo para o Green.
-6. **Motor puro** em `shared/<domínio>/` se houver cálculo. Testado à parte,
-   sem base de dados.
-7. **Refactor** com os testes verdes; correr typecheck, lint, build e a suite
-   de integração contra o Postgres em Docker.
-8. **`<domínio>.md`** com as invariantes que não são óbvias no código.
+1. **Spec** in `api/docs/specs/<domain>.md`: purpose, actors, permissions, input
+   and output DTOs, states, data and migrations, failure guarantees, and the
+   numbered scenarios.
+2. **OpenAPI** updated in the same step. The contract is part of the spec.
+3. **Test** for the first scenario. Run it and **prove the Red** — the behavior
+   assertion has to fail for the right reason. A missing module or a compile
+   error is not Red.
+4. **Migration**, Drizzle schema, repository with the owner in every predicate.
+5. **Service**, controller, routes — the minimum for Green.
+6. **Pure engine** in `shared/<domain>/` if there is computation. Tested on its
+   own, without a database.
+7. **Refactor** with the tests green; run typecheck, lint, build and the
+   integration suite against Postgres in Docker.
+8. **`<domain>.md`** with the invariants that aren't obvious in the code.
 
-O passo 3 é o que não se salta. É a diferença entre um teste que prova alguma
-coisa e um teste que acompanha o código.
+Step 3 is the one that is not skipped. It is the difference between a test that
+proves something and a test that tags along with the code.

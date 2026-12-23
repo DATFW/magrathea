@@ -1,96 +1,97 @@
 # Stack
 
-Versões fixadas. A norma Protel exige que as versões do projeto e as versões
-suportadas de Node e PostgreSQL estejam documentadas — isto é esse documento.
+Pinned versions. The Protel standard requires the project's versions and the
+supported Node and PostgreSQL versions to be documented — this is that document.
 
-## Núcleo
+## Core
 
-| Camada | Escolha | Versão | Nota |
+| Layer | Choice | Version | Note |
 | --- | --- | --- | --- |
-| Runtime | Node.js | 20.11+ | o que a máquina tem hoje |
-| Linguagem | TypeScript | 5.6.3 | `strict`, ESM/NodeNext, imports `.js` explícitos |
-| Servidor | Express | 5.x | o 4 chegou a fim de vida; a sintaxe de rotas mudou |
-| Validação | Zod | 4.x | toda a entrada consumida, sem exceção |
-| Base de dados | PostgreSQL | 16.4 | a mesma major em dev, teste e produção |
-| Extensão | pgvector | 0.7+ | embeddings na mesma base |
-| ORM | Drizzle | 0.44.x | com o driver `pg` |
-| Logs | Pino + pino-http | 9.x / 10.x | JSON estruturado, credenciais redigidas |
-| Contrato | OpenAPI | 3.1 | validado no CI |
-| Testes | Vitest + Supertest | 2.x / 7.x | `createApp()`, sem abrir portas |
-| Cliente | React + Vite | 19.2 / 6.x | Vite 6, não 7 — ver abaixo |
-| Estilos | Tailwind | 4.x | |
-| 3D | three + @react-three/fiber | 0.187 / 9.x | só onde há duas entradas e uma saída |
-| Local LLM | Ollama | — | atrás da interface `LanguageModel` |
-| Infra | Docker + Nginx | — | Postgres sempre em contentor |
+| Runtime | Node.js | 20.11+ | what the machine has today |
+| Language | TypeScript | 5.6.3 | `strict`, ESM/NodeNext, explicit `.js` imports |
+| Server | Express | 5.x | 4 reached end of life; the route syntax changed |
+| Validation | Zod | 4.x | all consumed input, no exceptions |
+| Database | PostgreSQL | 16.4 | the same major in dev, test and production |
+| Extension | pgvector | 0.7+ | embeddings in the same database |
+| ORM | Drizzle | 0.44.x | with the `pg` driver |
+| Logs | Pino + pino-http | 9.x / 10.x | structured JSON, credentials redacted |
+| Contract | OpenAPI | 3.1 | validated in CI |
+| Tests | Vitest + Supertest | 2.x / 7.x | `createApp()`, no ports opened |
+| Client | React + Vite | 19.2 / 6.x | Vite 6, not 7 — see below |
+| Styles | Tailwind | 4.x | |
+| 3D | three + @react-three/fiber | 0.187 / 9.x | only where there are two inputs and one output |
+| Local LLM | Ollama | — | behind the `LanguageModel` interface |
+| Infra | Docker + Nginx | — | Postgres always in a container |
 
-### Porque Vite 6 e não 7
+### Why Vite 6 and not 7
 
-O Vite 7 chama `crypto.hash`, que só existe a partir do Node 20.19. Nesta
-máquina (20.11) o build rebenta. Quando o Node subir, o Vite pode subir.
+Vite 7 calls `crypto.hash`, which only exists from Node 20.19. On this machine
+(20.11) the build breaks. When Node goes up, Vite can go up.
 
-### Porque PostgreSQL 16.4 exatamente
+### Why exactly PostgreSQL 16.4
 
-A norma exige *«the project's supported PostgreSQL major with a dedicated test
-instance»*. A mesma major em todo o lado, fixada no `compose.test.yaml`. Uma
-diferença de major entre teste e produção transforma o gate de integração numa
-cerimónia: passa no sítio onde ninguém vai correr o código.
+The standard requires *"the project's supported PostgreSQL major with a dedicated
+test instance"*. The same major everywhere, pinned in `compose.test.yaml`. A
+major-version difference between test and production turns the integration gate
+into a ceremony: it passes in the place where nobody will run the code.
 
-## O que ficou de fora, e porquê
+## What was left out, and why
 
-| Rejeitado | Vinha de | Razão | Decisão |
+| Rejected | Came from | Reason | Decision |
 | --- | --- | --- | --- |
-| Kubernetes, serverless | PRD | um utilizador, um processo | [ADR-001](decisions.md) |
-| Neo4j | PRD | `WITH RECURSIVE` chega e permite `JOIN` com o resto | [ADR-002](decisions.md) |
-| MongoDB | PRD | `jsonb` faz o mesmo na mesma base | [ADR-002](decisions.md) |
-| Pinecone, Weaviate | PRD | `pgvector` chega até ~1M de chunks | [ADR-002](decisions.md) |
-| Kafka, RabbitMQ | PRD | não há produtores nem consumidores independentes | [ADR-001](decisions.md) |
-| Redis | PRD | sem problema de cache medido | [ADR-002](decisions.md) |
-| tRPC | protótipo | o contrato tem de ser legível por Python e MCP | [ADR-003](decisions.md) |
-| JWT | protótipo | não se revoga; sete dias de janela | [ADR-004](decisions.md) |
-| Nx, Turborepo | PRD | um repositório, um build | [ADR-001](decisions.md) |
-| Git Flow | PRD | cinco ramos para um programador | [ADR-008](decisions.md) |
-| LangChain | brain dump | ver abaixo | — |
+| Kubernetes, serverless | PRD | one user, one process | [ADR-001](decisions.md) |
+| Neo4j | PRD | `WITH RECURSIVE` is enough and allows `JOIN` with the rest | [ADR-002](decisions.md) |
+| MongoDB | PRD | `jsonb` does the same in the same database | [ADR-002](decisions.md) |
+| Pinecone, Weaviate | PRD | `pgvector` is enough up to ~1M chunks | [ADR-002](decisions.md) |
+| Kafka, RabbitMQ | PRD | there are no independent producers or consumers | [ADR-001](decisions.md) |
+| Redis | PRD | no measured cache problem | [ADR-002](decisions.md) |
+| tRPC | prototype | the contract has to be readable by Python and MCP | [ADR-003](decisions.md) |
+| JWT | prototype | cannot be revoked; a seven-day window | [ADR-004](decisions.md) |
+| Nx, Turborepo | PRD | one repository, one build | [ADR-001](decisions.md) |
+| Git Flow | PRD | five branch types for one developer | [ADR-008](decisions.md) |
+| LangChain | brain dump | see below | — |
 
-### Sobre o LangChain
+### About LangChain
 
-O brain dump prevê «Python + LangChain, quando necessário». Fica de fora **por
-agora**, não por princípio.
+The brain dump plans "Python + LangChain, when needed". It is left out **for
+now**, not on principle.
 
-A razão é concreta: o que o LangChain traz — encadear chamadas, dividir texto,
-gerir prompts — são dezenas de linhas de TypeScript que já se escrevem neste
-repositório. O que traz em troca é uma dependência grande, com API instável, e
-um segundo runtime. O protótipo já a tinha no `package.json` com cinco pacotes
-`@langchain/*`, e nenhum deles é usado em nenhum ficheiro.
+The reason is concrete: what LangChain brings — chaining calls, splitting text,
+managing prompts — is a few dozen lines of TypeScript that are already written in
+this repository. What it brings in exchange is a large dependency, with an
+unstable API, and a second runtime. The prototype already had it in
+`package.json` with five `@langchain/*` packages, and none of them was used in
+any file.
 
-Entra quando houver uma necessidade com nome: um orquestrador multiagente real,
-ou um conjunto de ferramentas que não vale a pena reimplementar. Nessa altura,
-atrás da interface `LanguageModel`, como tudo o resto.
+It comes in when there is a need with a name: a real multi-agent orchestrator, or
+a set of tools not worth reimplementing. At that point, behind the
+`LanguageModel` interface, like everything else.
 
-## Ferramentas de desenvolvimento
+## Development tools
 
-| Comando | O que faz |
+| Command | What it does |
 | --- | --- |
-| `pnpm dev` | cliente Vite |
-| `pnpm api:dev` | API com recarga |
-| `pnpm check` | typecheck do cliente e da API |
-| `pnpm test` | motores e contrato HTTP, sem dependências externas |
-| `pnpm test:db:up` | PostgreSQL descartável em Docker |
-| `pnpm db:test:migrate` | migrações contra a instância de teste |
-| `pnpm test:integration` | testes contra PostgreSQL real |
-| `pnpm test:db:down` | remove o contentor e o volume |
-| `pnpm build` | cliente + bundle do servidor |
+| `pnpm dev` | Vite client |
+| `pnpm api:dev` | API with reload |
+| `pnpm check` | typecheck of the client and the API |
+| `pnpm test` | engines and HTTP contract, no external dependencies |
+| `pnpm test:db:up` | disposable PostgreSQL in Docker |
+| `pnpm db:test:migrate` | migrations against the test instance |
+| `pnpm test:integration` | tests against real PostgreSQL |
+| `pnpm test:db:down` | removes the container and the volume |
+| `pnpm build` | client + server bundle |
 
-## Variáveis de ambiente
+## Environment variables
 
-| Variável | Obrigatória | Nota |
+| Variable | Required | Note |
 | --- | --- | --- |
-| `DATABASE_URL` | sim, em produção | sem valor por omissão, de propósito |
-| `DATABASE_URL_TEST` | só nos testes | nunca cai para a `DATABASE_URL` |
-| `PORT` | não | 3001 |
-| `NODE_ENV` | sim nos testes | o gate exige `test` |
-| `LOG_LEVEL` | não | `silent` em teste |
-| `OLLAMA_URL` | quando houver LLM local | |
-| `EMBEDDING_MODEL` | quando houver memória | gravado em cada vetor |
+| `DATABASE_URL` | yes, in production | no default value, on purpose |
+| `DATABASE_URL_TEST` | only in tests | never falls back to `DATABASE_URL` |
+| `PORT` | no | 3001 |
+| `NODE_ENV` | yes in tests | the gate requires `test` |
+| `LOG_LEVEL` | no | `silent` in test |
+| `OLLAMA_URL` | when there is a local LLM | |
+| `EMBEDDING_MODEL` | when there is memory | recorded on every vector |
 
-Sem valores por omissão para ligações a bases de dados. Um `DATABASE_URL` com
-valor por omissão é como uma corrida de testes acaba a escrever na base errada.
+No default values for database connections. A `DATABASE_URL` with a default
+value is how a test run ends up writing to the wrong database.
