@@ -1,0 +1,6 @@
+{
+  "name": "@magrathea/llm",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "LLM front: LanguageModel, router, evals, embeddings"
+}

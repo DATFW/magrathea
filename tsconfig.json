@@ -1,6 +1,6 @@
 {
-  "include": ["client/src/**/*", "shared/**/*"],
-  "exclude": ["node_modules", "build", "dist", "api", "reference", "**/*.test.ts"],
+  "include": ["apps/game/src/**/*", "packages/engines/**/*"],
+  "exclude": ["node_modules", "build", "dist", "apps/api", "reference", "**/*.test.ts"],
   "compilerOptions": {
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/typescript/tsbuildinfo",
@@ -16,8 +16,8 @@
     "baseUrl": ".",
     "types": ["node", "vite/client"],
     "paths": {
-      "@/*": ["./client/src/*"],
-      "@shared/*": ["./shared/*"]
+      "@/*": ["./apps/game/src/*"],
+      "@shared/*": ["./packages/engines/*"]
     }
   }
 }

@@ -7,8 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@": path.resolve(import.meta.dirname, "client", "src"),
-      "@shared": path.resolve(import.meta.dirname, "shared"),
+      "@": path.resolve(import.meta.dirname, "apps", "game", "src"),
+      "@shared": path.resolve(import.meta.dirname, "packages", "engines"),
     },
   },
   /**
@@ -23,7 +23,7 @@ export default defineConfig({
     include: ["three", "@react-three/fiber"],
   },
   envDir: path.resolve(import.meta.dirname),
-  root: path.resolve(import.meta.dirname, "client"),
+  root: path.resolve(import.meta.dirname, "apps", "game"),
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
@@ -38,10 +38,9 @@ export default defineConfig({
        * nao tiverem lugar dentro da vila, e sai no dia em que tiverem.
        */
       input: {
-        index: path.resolve(import.meta.dirname, "client/index.html"),
-        antigo: path.resolve(import.meta.dirname, "client/antigo.html"),
-        // O painel que a vila abre numa moldura por cima do mundo.
-        painel: path.resolve(import.meta.dirname, "client/painel.html"),
+        index: path.resolve(import.meta.dirname, "apps/game/index.html"),
+        antigo: path.resolve(import.meta.dirname, "apps/game/antigo.html"),
+        painel: path.resolve(import.meta.dirname, "apps/game/painel.html"),
       },
     },
   },

@@ -12,12 +12,12 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
-      "@shared": path.resolve(import.meta.dirname, "shared"),
-      "@": path.resolve(import.meta.dirname, "client", "src"),
+      "@shared": path.resolve(import.meta.dirname, "packages", "engines"),
+      "@": path.resolve(import.meta.dirname, "apps", "game", "src"),
     },
   },
   test: {
-    include: ["api/tests/**/*.int.spec.ts"],
+    include: ["apps/api/tests/**/*.int.spec.ts"],
     // Partilham uma base de dados: em série, como a norma manda enquanto não
     // houver isolamento por schema.
     fileParallelism: false,
