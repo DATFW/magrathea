@@ -2,7 +2,9 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -16,6 +18,7 @@ import { toggleStrategy as toggleStrategyId } from "@shared/finance/strategies";
 import { evaluateHouses, rentVsBuy } from "@shared/finance/housing";
 import { compareLoans } from "@shared/finance/loan";
 import { pruneOverride } from "@shared/finance/overrides";
+import type { PlanState } from "@shared/finance/fold";
 import type {
   Assumptions,
   CashflowResult,
@@ -25,6 +28,13 @@ import type {
   Overrides,
   RentVsBuyResult,
 } from "@shared/finance/types";
+import { createFinanceApi, type CreatePlanEventInput, type FinanceApiConfig } from "./planApi";
+import {
+  createPlanEvent,
+  eventsForOverrideChange,
+  eventsForStrategyChange,
+  migrateLocalPlan,
+} from "./planSync";
 
 const ASSUMPTIONS_KEY = "atlas:finance:assumptions:v1";
 const OVERRIDES_KEY = "atlas:finance:overrides:v1";
@@ -99,9 +109,19 @@ interface PlanContextValue {
   loans: LoanComparison;
   /** Renda mensal de referência para a capacidade de crédito. */
   referenceIncome: number;
+  syncError: Error | null;
 }
 
 const PlanContext = createContext<PlanContextValue | null>(null);
+
+type PlanMutation = (state: PlanState, occurredAt: string) => {
+  next: PlanState;
+  events: CreatePlanEventInput[];
+};
+
+function asError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
+}
 
 /**
  * Lê a chave actual; se estiver vazia, recupera a antiga e promove-a.
@@ -140,7 +160,13 @@ function persist(key: string, value: unknown) {
   }
 }
 
-export function PlanProvider({ children }: { children: ReactNode }) {
+export function PlanProvider({
+  children,
+  apiConfig,
+}: {
+  children: ReactNode;
+  apiConfig?: FinanceApiConfig;
+}) {
   const [assumptions, setAssumptions] = useState<Assumptions>(() =>
     load(ASSUMPTIONS_KEY, DEFAULT_ASSUMPTIONS, parsed => ({
       // Merge para que campos novos do modelo não fiquem undefined em sessões antigas.
@@ -157,110 +183,244 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     )
   );
 
-  const toggleStrategy = useCallback((id: string) => {
-    setStrategies(current => {
-      const next = toggleStrategyId(current, id);
-      persist(STRATEGIES_KEY, next);
-      return next;
-    });
+  const api = useMemo(
+    () => (apiConfig ? createFinanceApi(apiConfig) : null),
+    [apiConfig]
+  );
+  const planStateRef = useRef<PlanState>({ assumptions, overrides, strategies });
+  const apiQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const initializationRef = useRef<{
+    api: NonNullable<typeof api>;
+    promise: Promise<void>;
+  } | null>(null);
+  const [syncError, setSyncError] = useState<Error | null>(null);
+
+  const commitPlanState = useCallback((state: PlanState) => {
+    planStateRef.current = state;
+    setAssumptions(state.assumptions);
+    setOverrides(state.overrides);
+    setStrategies(state.strategies);
   }, []);
 
-  const clearStrategies = useCallback(() => {
-    setStrategies([]);
-    persist(STRATEGIES_KEY, []);
+  const clearLocalPlan = useCallback(() => {
+    for (const key of [
+      ASSUMPTIONS_KEY,
+      OVERRIDES_KEY,
+      STRATEGIES_KEY,
+      ...Object.values(LEGACY_KEYS),
+    ]) {
+      window.localStorage.removeItem(key);
+    }
   }, []);
+
+  const initializeApi = useCallback(
+    (apiInstance: NonNullable<typeof api>): Promise<void> => {
+      const current = initializationRef.current;
+      if (current?.api === apiInstance) return current.promise;
+
+      const promise = migrateLocalPlan(
+        apiInstance,
+        planStateRef.current,
+        window.localStorage,
+        clearLocalPlan
+      ).then(result => {
+        commitPlanState(result.state);
+        setSyncError(null);
+      });
+      initializationRef.current = { api: apiInstance, promise };
+      void promise.catch(error => setSyncError(asError(error)));
+      return promise;
+    },
+    [clearLocalPlan, commitPlanState]
+  );
+
+  useEffect(() => {
+    if (!api) return;
+    void initializeApi(api).catch(() => undefined);
+  }, [api, initializeApi]);
+
+  const mutatePlan = useCallback(
+    (mutation: PlanMutation) => {
+      if (!api) {
+        const result = mutation(planStateRef.current, new Date().toISOString());
+        commitPlanState(result.next);
+        persist(ASSUMPTIONS_KEY, result.next.assumptions);
+        persist(OVERRIDES_KEY, result.next.overrides);
+        persist(STRATEGIES_KEY, result.next.strategies);
+        return;
+      }
+
+      const ready = initializeApi(api);
+      const operation = apiQueueRef.current.then(async () => {
+        try {
+          await ready;
+          const result = mutation(planStateRef.current, new Date().toISOString());
+          if (result.events.length === 0) {
+            commitPlanState(result.next);
+            return;
+          }
+          for (const planEvent of result.events) {
+            await api.createEvent(planEvent);
+          }
+          const response = await api.getPlanState();
+          commitPlanState(response.state);
+          setSyncError(null);
+        } catch (error) {
+          try {
+            const response = await api.getPlanState();
+            commitPlanState(response.state);
+          } catch {
+            // Keep the last known state; the original request error is exposed below.
+          }
+          setSyncError(asError(error));
+        }
+      });
+      apiQueueRef.current = operation;
+    },
+    [api, commitPlanState, initializeApi]
+  );
+
+  const toggleStrategy = useCallback(
+    (id: string) =>
+      mutatePlan((current, occurredAt) => {
+        const nextStrategies = toggleStrategyId(current.strategies, id);
+        return {
+          next: { ...current, strategies: nextStrategies },
+          events: eventsForStrategyChange(current.strategies, nextStrategies, occurredAt),
+        };
+      }),
+    [mutatePlan]
+  );
+
+  const clearStrategies = useCallback(
+    () =>
+      mutatePlan((current, occurredAt) => ({
+        next: { ...current, strategies: [] },
+        events: eventsForStrategyChange(current.strategies, [], occurredAt),
+      })),
+    [mutatePlan]
+  );
 
   const setAssumption = useCallback(
     <K extends keyof Assumptions>(key: K, value: Assumptions[K]) => {
-      setAssumptions(current => {
-        const next = { ...current, [key]: value };
-        persist(ASSUMPTIONS_KEY, next);
-        return next;
+      mutatePlan((current, occurredAt) => {
+        if (Object.is(current.assumptions[key], value))
+          return { next: current, events: [] };
+        const assumptions = { ...current.assumptions, [key]: value };
+        return {
+          next: { ...current, assumptions },
+          events: [createPlanEvent("assumption.changed", { key, value }, occurredAt)],
+        };
       });
     },
-    []
+    [mutatePlan]
   );
 
-  const resetAssumptions = useCallback(() => {
-    setAssumptions(DEFAULT_ASSUMPTIONS);
-    persist(ASSUMPTIONS_KEY, DEFAULT_ASSUMPTIONS);
-  }, []);
-
-  const updateOverrides = useCallback(
-    (mutate: (current: Overrides) => Overrides) => {
-      setOverrides(current => {
-        const next = mutate(current);
-        persist(OVERRIDES_KEY, next);
-        return next;
-      });
-    },
-    []
+  const resetAssumptions = useCallback(
+    () =>
+      mutatePlan((current, occurredAt) => ({
+        next: { ...current, assumptions: DEFAULT_ASSUMPTIONS },
+        events: [createPlanEvent("assumptions.reset", {}, occurredAt)],
+      })),
+    [mutatePlan]
   );
 
   const setOverride = useCallback(
     (month: number, patch: Partial<MonthOverride>) => {
-      updateOverrides(current => {
-        const merged = pruneOverride({ ...current[month], ...patch });
-        const next = { ...current };
-        if (merged) next[month] = merged;
-        else delete next[month];
-        return next;
+      mutatePlan((current, occurredAt) => {
+        const previous = current.overrides[month];
+        const merged = pruneOverride({ ...previous, ...patch });
+        const overrides = { ...current.overrides };
+        if (merged) overrides[month] = merged;
+        else delete overrides[month];
+        return {
+          next: { ...current, overrides },
+          events: eventsForOverrideChange(month, previous, merged ?? undefined, occurredAt),
+        };
       });
     },
-    [updateOverrides]
+    [mutatePlan]
   );
 
   const clearOverride = useCallback(
     (month: number) => {
-      updateOverrides(current => {
-        const next = { ...current };
-        delete next[month];
-        return next;
+      mutatePlan((current, occurredAt) => {
+        const overrides = { ...current.overrides };
+        delete overrides[month];
+        return {
+          next: { ...current, overrides },
+          events: current.overrides[month]
+            ? [createPlanEvent("override.cleared", { month }, occurredAt)]
+            : [],
+        };
       });
     },
-    [updateOverrides]
+    [mutatePlan]
   );
 
   const clearAllOverrides = useCallback(
-    () => updateOverrides(() => ({})),
-    [updateOverrides]
+    () =>
+      mutatePlan((current, occurredAt) => ({
+        next: { ...current, overrides: {} },
+        events: Object.keys(current.overrides)
+          .map(Number)
+          .sort((left, right) => left - right)
+          .map(month => createPlanEvent("override.cleared", { month }, occurredAt)),
+      })),
+    [mutatePlan]
   );
 
   const addEntry = useCallback(
     (month: number, label: string, amount: number) => {
-      updateOverrides(current => {
-        const entries = current[month]?.entries ?? [];
-        const next = { ...current };
-        next[month] = {
-          ...current[month],
+      mutatePlan((current, occurredAt) => {
+        const entries = current.overrides[month]?.entries ?? [];
+        const overrides = { ...current.overrides };
+        overrides[month] = {
+          ...current.overrides[month],
           entries: [
             ...entries,
             { id: `${month}-${Date.now().toString(36)}`, label, amount },
           ],
         };
-        return next;
+        const expense = amount < 0;
+        return {
+          next: { ...current, overrides },
+          events: [
+            createPlanEvent(
+              expense ? "expense.recorded" : "income.recorded",
+              { month, label, amount: Math.abs(amount) },
+              occurredAt
+            ),
+          ],
+        };
       });
     },
-    [updateOverrides]
+    [mutatePlan]
   );
 
   const removeEntry = useCallback(
     (month: number, entryId: string) => {
-      updateOverrides(current => {
-        const entries = (current[month]?.entries ?? []).filter(
+      mutatePlan((current, occurredAt) => {
+        const entries = (current.overrides[month]?.entries ?? []).filter(
           entry => entry.id !== entryId
         );
         const merged = pruneOverride({
-          ...current[month],
+          ...current.overrides[month],
           entries: entries.length ? entries : undefined,
         });
-        const next = { ...current };
-        if (merged) next[month] = merged;
-        else delete next[month];
-        return next;
+        const overrides = { ...current.overrides };
+        if (merged) overrides[month] = merged;
+        else delete overrides[month];
+        return {
+          next: { ...current, overrides },
+          events:
+            entries.length === (current.overrides[month]?.entries ?? []).length
+              ? []
+              : [createPlanEvent("entry.removed", { entryId }, occurredAt)],
+        };
       });
     },
-    [updateOverrides]
+    [mutatePlan]
   );
 
   const derived = useMemo(() => {
@@ -337,6 +497,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       toggleStrategy,
       clearStrategies,
       overriddenMonths: Object.keys(overrides).length,
+      syncError,
       ...derived,
     }),
     [
@@ -352,6 +513,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       strategies,
       toggleStrategy,
       clearStrategies,
+      syncError,
       derived,
     ]
   );

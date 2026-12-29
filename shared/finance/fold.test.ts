@@ -504,3 +504,136 @@ describe("MG-01 a MG-06 a ida e volta da migração", () => {
     expect(events[0].occurredAt).toBe(instante);
   });
 });
+
+describe("planStateToEvents converte o estado em eventos", () => {
+  const instante = "2026-12-01T18:00:00.000Z";
+
+  it("emite assumption.changed para pressupostos alterados", () => {
+    const events = planStateToEvents(
+      {
+        assumptions: { ...CENARIO_BASE, rent2026: 520 },
+        overrides: {},
+        strategies: [],
+      },
+      instante,
+      CENARIO_BASE
+    );
+
+    expect(events).toEqual([
+      {
+        type: "assumption.changed",
+        occurredAt: instante,
+        payload: { key: "rent2026", value: 520 },
+      },
+    ]);
+  });
+
+  it("não emite eventos para valores iguais aos padrões", () => {
+    const events = planStateToEvents(
+      { assumptions: CENARIO_BASE, overrides: {}, strategies: [] },
+      instante,
+      CENARIO_BASE
+    );
+
+    expect(events).toEqual([]);
+  });
+
+  it("emite os eventos correspondentes aos campos de override", () => {
+    const events = planStateToEvents(
+      {
+        assumptions: CENARIO_BASE,
+        overrides: {
+          4: {
+            income: 2100,
+            fixedCosts: 870,
+            balance: 4300,
+            skipBitcoin: true,
+          },
+        },
+        strategies: [],
+      },
+      instante,
+      CENARIO_BASE
+    );
+
+    expect(events).toEqual([
+      {
+        type: "salary.observed",
+        occurredAt: instante,
+        payload: { month: 4, income: 2100 },
+      },
+      {
+        type: "costs.observed",
+        occurredAt: instante,
+        payload: { month: 4, fixedCosts: 870 },
+      },
+      {
+        type: "balance.observed",
+        occurredAt: instante,
+        payload: { month: 4, balance: 4300 },
+      },
+      {
+        type: "bitcoin.skipped",
+        occurredAt: instante,
+        payload: { month: 4, skipped: true },
+      },
+    ]);
+  });
+
+  it("emite despesas e receitas com seus tipos e montantes", () => {
+    const events = planStateToEvents(
+      {
+        assumptions: CENARIO_BASE,
+        overrides: {
+          2: {
+            entries: [
+              { id: "2-local-expense", label: "Dentista", amount: -80 },
+              { id: "2-local-income", label: "Reembolso", amount: 120 },
+            ],
+          },
+        },
+        strategies: [],
+      },
+      instante,
+      CENARIO_BASE
+    );
+
+    expect(events).toEqual([
+      {
+        type: "expense.recorded",
+        occurredAt: instante,
+        payload: { month: 2, label: "Dentista", amount: 80 },
+      },
+      {
+        type: "income.recorded",
+        occurredAt: instante,
+        payload: { month: 2, label: "Reembolso", amount: 120 },
+      },
+    ]);
+  });
+
+  it("emite strategy.toggled para cada estratégia ativa", () => {
+    const events = planStateToEvents(
+      {
+        assumptions: CENARIO_BASE,
+        overrides: {},
+        strategies: ["pause-btc", "br-loan"],
+      },
+      instante,
+      CENARIO_BASE
+    );
+
+    expect(events).toEqual([
+      {
+        type: "strategy.toggled",
+        occurredAt: instante,
+        payload: { strategyId: "br-loan", enabled: true },
+      },
+      {
+        type: "strategy.toggled",
+        occurredAt: instante,
+        payload: { strategyId: "pause-btc", enabled: true },
+      },
+    ]);
+  });
+});
